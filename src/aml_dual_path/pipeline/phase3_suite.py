@@ -102,12 +102,19 @@ def run_suite(
     fallback_reports_dir: Path | None = None,
     on_result: Callable[[str, GnnRunSpec, dict], None] | None = None,
     scratch_dir: Path | None = None,
+    evict_previous_mmap: bool = False,
 ) -> list[dict]:
     """Run all ``jobs`` sequentially on ``dataset`` and return the reports (skipped ones loaded).
 
     Graphs are memory-mapped into ``scratch_dir`` (defaults to ``split_dir``) so RAM stays
     bounded and read-only input directories (e.g. ``/kaggle/input``) are never modified.
+    When ``evict_previous_mmap=True``, any previously loaded format variant's mmap folder is
+    deleted from ``scratch_dir`` before building the next variant (keeps peak Kaggle scratch
+    disk ~10.4 GB instead of ~17.6 GB).
     """
+    import gc
+    import shutil
+
     out_dir.mkdir(parents=True, exist_ok=True)
     work_dir = scratch_dir if scratch_dir is not None else split_dir
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -121,6 +128,13 @@ def run_suite(
             continue
 
         if spec.include_payment_format not in graphs:
+            if evict_previous_mmap and graphs:
+                prev_keys = list(graphs.keys())
+                graphs.clear()
+                gc.collect()
+                for prev_fmt in prev_keys:
+                    prev_dir = work_dir / (MMAP_WITH_FORMAT if prev_fmt else MMAP_NO_FORMAT)
+                    shutil.rmtree(prev_dir, ignore_errors=True)
             t0 = time.perf_counter()
             graphs[spec.include_payment_format] = _load_graph(
                 split_dir, work_dir, spec.include_payment_format

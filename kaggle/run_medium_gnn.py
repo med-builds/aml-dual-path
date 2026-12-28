@@ -1,14 +1,17 @@
 """Self-contained Kaggle T4 entrypoint for the 10 Medium-scale Phase 3 GNN configs + M4 frontiers.
 
-Fits the real single-T4 Kaggle envelope:
-- 1x NVIDIA T4 (~15 GB usable VRAM; T4x2 does not pool memory)
-- ~29 GB host RAM (zero-copy mmap CSR graphs live in ephemeral scratch, not RAM)
-- ~20 GB ``/kaggle/working`` output cap (only small JSON reports are written to ``--reports-dir``;
-  7.24 GB mmap graphs, ``.npy`` scores, and ``.pt`` checkpoints live in ``--scratch-dir`` and are
-  cleaned up after each dataset finishes).
-
-Every config writes its JSON immediately and ``--skip-existing`` is on by default, so a session
-kill loses at most one config.
+Supports **Route A (Zero-Upload)** via ``--rebuild-from-raw``:
+- Reads raw IBM AMLworld CSVs + ``*_Patterns.txt`` directly from the public Kaggle dataset
+  ``ealtman2019/ibm-transactions-for-anti-money-laundering-aml`` (read-only mount, 0 GB working disk).
+- Rebuilds sanitized chronological 60/20/20 Parquet splits, causal 1-hop features, and M1 scores
+  into ephemeral ``--scratch-dir`` (``/kaggle/temp/aml_scratch/<dataset>``) using the exact repo
+  pipeline, and **fails loudly** if rebuilt counts diverge from Gate 1/3 ground truth.
+- Runs all 5 GNN configs + 3 automatic M4 frontiers per dataset on single free T4 (15 GB VRAM,
+  ~29 GB RAM, 20 GB ``/kaggle/working`` output cap), evicting the with-format mmap graph before
+  building NoFormat (keeping peak ``/kaggle/temp`` usage ~10.4 GB) and deleting each dataset's
+  scratch folder before moving to the next dataset.
+- Persists each config's JSON immediately under ``--reports-dir`` with ``--skip-existing`` on by
+  default, so a session timeout loses at most the in-flight config.
 """
 
 from __future__ import annotations
@@ -25,6 +28,12 @@ from pathlib import Path
 import torch
 
 from aml_dual_path.pipeline.gnn_experiment import GnnHyperParams
+from aml_dual_path.pipeline.kaggle_rebuild import (
+    DEFAULT_DUCKDB_MEMORY_LIMIT,
+    PUBLIC_IBM_AML_SLUG,
+    detect_raw_ibm_dir,
+    rebuild_dataset_for_gnn,
+)
 from aml_dual_path.pipeline.phase3_suite import (
     format_summary_table,
     plan_jobs,
@@ -61,7 +70,7 @@ PINNED_EXTRA_DEPS: tuple[str, ...] = (
 
 
 def detect_data_root(explicit: Path | None, datasets: list[str]) -> Path:
-    """Resolve the read-only dataset root (explicit CLI path, Kaggle mount, or local default)."""
+    """Resolve a pre-built Parquet dataset root (explicit CLI path, Kaggle mount, or local)."""
     if explicit is not None:
         return explicit
     for cand in KAGGLE_INPUT_CANDIDATES:
@@ -98,9 +107,39 @@ def install_pinned_deps() -> None:
 
 
 def verify_native_toolchain() -> None:
-    """Ensure ``g++`` is available to compile the C++17 temporal neighbor sampler."""
+    """Ensure ``g++`` is available to compile the C++17 streaming/sampler cores."""
     if shutil.which("g++") is None:
-        raise RuntimeError("g++ not found on PATH; required to build _temporal_sampler_core.so")
+        raise RuntimeError("g++ not found on PATH; required to build native C++17 cores")
+
+
+def _resolve_split_dir(
+    dataset: str,
+    rebuild_from_raw: bool,
+    data_root: Path,
+    raw_root: Path | None,
+    ds_scratch: Path,
+    ds_reports: Path,
+    memory_limit: str,
+    seed: int,
+) -> Path:
+    """Return a ready ``split_dir`` containing verified Parquet splits, 1-hop cache, and M1 scores."""
+    prebuilt = data_root / dataset
+    if not rebuild_from_raw and (prebuilt / "train.parquet").exists():
+        return prebuilt
+    if raw_root is None:
+        raise FileNotFoundError(
+            f"[{dataset}] Prebuilt splits not found at {prebuilt} and --raw-dir unavailable; "
+            f"attach '{PUBLIC_IBM_AML_SLUG}' and pass --rebuild-from-raw."
+        )
+    rebuild_dataset_for_gnn(
+        dataset=dataset,
+        raw_dir=raw_root,
+        work_dir=ds_scratch,
+        reports_dir=ds_reports,
+        memory_limit=memory_limit,
+        seed=seed,
+    )
+    return ds_scratch
 
 
 def _parse_args() -> argparse.Namespace:
@@ -132,7 +171,14 @@ def _parse_args() -> argparse.Namespace:
         default="cuda" if torch.cuda.is_available() else "cpu",
         choices=["cpu", "cuda"],
     )
-    p.add_argument("--data-root", type=Path, default=None, help="Read-only dataset root.")
+    p.add_argument(
+        "--rebuild-from-raw",
+        action="store_true",
+        help="Route A: rebuild splits, 1-hop features, and M1 scores from public IBM AML CSVs.",
+    )
+    p.add_argument("--raw-dir", type=Path, default=None, help="Raw IBM AML CSV directory.")
+    p.add_argument("--duckdb-memory-limit", default=DEFAULT_DUCKDB_MEMORY_LIMIT)
+    p.add_argument("--data-root", type=Path, default=None, help="Prebuilt Parquet dataset root.")
     p.add_argument("--scratch-dir", type=Path, default=None, help="Writable ephemeral scratch.")
     p.add_argument("--reports-dir", type=Path, default=None, help="Persistent JSON output dir.")
     p.add_argument(
@@ -145,7 +191,7 @@ def _parse_args() -> argparse.Namespace:
         "--cleanup-scratch",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Delete each dataset's mmap scratch folder after finishing it (saves disk on Kaggle).",
+        help="Delete each dataset's scratch folder after finishing it (saves disk on Kaggle).",
     )
     p.add_argument(
         "--install-deps",
@@ -163,6 +209,7 @@ def main() -> None:
     verify_native_toolchain()
 
     data_root = detect_data_root(args.data_root, args.datasets)
+    raw_root = detect_raw_ibm_dir(args.raw_dir, args.datasets) if args.rebuild_from_raw else None
     scratch_root = args.scratch_dir if args.scratch_dir is not None else default_scratch_dir()
     reports_root = args.reports_dir if args.reports_dir is not None else default_reports_dir()
     reports_root.mkdir(parents=True, exist_ok=True)
@@ -180,8 +227,9 @@ def main() -> None:
     jobs = plan_jobs(args.models, args.delta_ts, args.include_no_format, args.run_tag)
     hw = collect_hardware_info(device=args.device)
     logger.info(
-        "Kaggle runner starting | data_root=%s scratch=%s reports=%s device=%s jobs_per_ds=%d",
-        data_root,
+        "Kaggle runner starting | rebuild=%s raw=%s scratch=%s reports=%s device=%s jobs_per_ds=%d",
+        args.rebuild_from_raw,
+        raw_root,
         scratch_root,
         reports_root,
         args.device,
@@ -191,13 +239,18 @@ def main() -> None:
 
     rows: list[dict] = []
     for dataset in args.datasets:
-        split_dir = data_root / dataset
-        if not (split_dir / "train.parquet").exists():
-            raise FileNotFoundError(
-                f"Expected sanitized Parquet splits under {split_dir} (missing train.parquet)"
-            )
         ds_scratch = scratch_root / dataset
         ds_reports = reports_root / dataset
+        split_dir = _resolve_split_dir(
+            dataset=dataset,
+            rebuild_from_raw=args.rebuild_from_raw,
+            data_root=data_root,
+            raw_root=raw_root,
+            ds_scratch=ds_scratch,
+            ds_reports=ds_reports,
+            memory_limit=args.duckdb_memory_limit,
+            seed=args.seed,
+        )
         reports = run_suite(
             dataset=dataset,
             jobs=jobs,
@@ -207,9 +260,9 @@ def main() -> None:
             skip_existing=args.skip_existing,
             fallback_reports_dir=Path("reports/phase3"),
             scratch_dir=ds_scratch,
+            evict_previous_mmap=True,
         )
         rows.extend(summary_rows(dataset, reports))
-        # Release mmap references and GPU cache before starting the next 32M dataset.
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
