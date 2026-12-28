@@ -1,0 +1,1199 @@
+{
+  "dataset": "HI-Small",
+  "split_protocol": "strict chronological 60/20/20, no future edges beyond stated delta_t",
+  "equal_budget": {
+    "epochs": 12,
+    "neg_ratio": 20,
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "n_seeds": 3,
+  "test_illicit_reconciled": 1143,
+  "models": [
+    {
+      "slug": "m2_dt0_eq12",
+      "model_name": "M2-VanillaGIN",
+      "model_type": "M2",
+      "delta_t_seconds": 0,
+      "test_metrics": {
+        "pr_auc": {
+          "mean": 0.3233,
+          "std": 0.0547,
+          "min": 0.2623,
+          "max": 0.3681,
+          "per_seed": [
+            0.3681,
+            0.2623,
+            0.3396
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.3957,
+          "std": 0.0356,
+          "min": 0.3547,
+          "max": 0.4193,
+          "per_seed": [
+            0.4131,
+            0.3547,
+            0.4193
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.6681,
+          "std": 0.0159,
+          "min": 0.6553,
+          "max": 0.6859,
+          "per_seed": [
+            0.6632,
+            0.6553,
+            0.6859
+          ]
+        },
+        "oracle_test_recall_at_1pct_fpr": {
+          "mean": 0.6573,
+          "std": 0.0163,
+          "min": 0.6439,
+          "max": 0.6754,
+          "per_seed": [
+            0.6754,
+            0.6439,
+            0.6527
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0114,
+          "std": 0.0028,
+          "min": 0.0088,
+          "max": 0.0144,
+          "per_seed": [
+            0.0088,
+            0.011,
+            0.0144
+          ]
+        },
+        "recall_at_05pct_fpr": {
+          "mean": 0.583,
+          "std": 0.0181,
+          "min": 0.5704,
+          "max": 0.6037,
+          "per_seed": [
+            0.5748,
+            0.5704,
+            0.6037
+          ]
+        },
+        "oracle_test_recall_at_05pct_fpr": {
+          "mean": 0.5859,
+          "std": 0.015,
+          "min": 0.5687,
+          "max": 0.5958,
+          "per_seed": [
+            0.5958,
+            0.5687,
+            0.5932
+          ]
+        },
+        "actual_fpr_at_05pct_thresh": {
+          "mean": 0.0049,
+          "std": 0.001,
+          "min": 0.0039,
+          "max": 0.0059,
+          "per_seed": [
+            0.0039,
+            0.0051,
+            0.0059
+          ]
+        }
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "mean": 0.8169,
+          "std": 0.0563,
+          "min": 0.7606,
+          "max": 0.8732,
+          "per_seed": [
+            0.8169,
+            0.7606,
+            0.8732
+          ]
+        },
+        "FAN-OUT": {
+          "mean": 0.9775,
+          "std": 0.0156,
+          "min": 0.9595,
+          "max": 0.9865,
+          "per_seed": [
+            0.9595,
+            0.9865,
+            0.9865
+          ]
+        },
+        "CYCLE": {
+          "mean": 0.8462,
+          "std": 0.0154,
+          "min": 0.8308,
+          "max": 0.8615,
+          "per_seed": [
+            0.8462,
+            0.8308,
+            0.8615
+          ]
+        },
+        "SCATTER-GATHER": {
+          "mean": 0.9621,
+          "std": 0.0047,
+          "min": 0.9593,
+          "max": 0.9675,
+          "per_seed": [
+            0.9593,
+            0.9593,
+            0.9675
+          ]
+        },
+        "GATHER-SCATTER": {
+          "mean": 0.9546,
+          "std": 0.0104,
+          "min": 0.9456,
+          "max": 0.966,
+          "per_seed": [
+            0.9456,
+            0.9524,
+            0.966
+          ]
+        },
+        "RANDOM": {
+          "mean": 0.9259,
+          "std": 0.0128,
+          "min": 0.9111,
+          "max": 0.9333,
+          "per_seed": [
+            0.9333,
+            0.9111,
+            0.9333
+          ]
+        },
+        "BIPARTITE": {
+          "mean": 0.8333,
+          "std": 0.0222,
+          "min": 0.8077,
+          "max": 0.8462,
+          "per_seed": [
+            0.8462,
+            0.8077,
+            0.8462
+          ]
+        },
+        "STACK": {
+          "mean": 0.891,
+          "std": 0.0354,
+          "min": 0.8505,
+          "max": 0.9159,
+          "per_seed": [
+            0.9065,
+            0.8505,
+            0.9159
+          ]
+        },
+        "UNASSIGNED": {
+          "mean": 0.3036,
+          "std": 0.0165,
+          "min": 0.2919,
+          "max": 0.3224,
+          "per_seed": [
+            0.2919,
+            0.2963,
+            0.3224
+          ]
+        }
+      },
+      "train_seconds": {
+        "mean": 64.8533,
+        "std": 5.3791,
+        "min": 58.99,
+        "max": 69.56,
+        "per_seed": [
+          66.01,
+          69.56,
+          58.99
+        ]
+      }
+    },
+    {
+      "slug": "m3_dt0_eq12",
+      "model_name": "M3-MultiGNN-dt0",
+      "model_type": "M3",
+      "delta_t_seconds": 0,
+      "test_metrics": {
+        "pr_auc": {
+          "mean": 0.335,
+          "std": 0.0389,
+          "min": 0.3027,
+          "max": 0.3781,
+          "per_seed": [
+            0.3027,
+            0.3781,
+            0.3242
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.4317,
+          "std": 0.0122,
+          "min": 0.4188,
+          "max": 0.443,
+          "per_seed": [
+            0.4188,
+            0.443,
+            0.4334
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7579,
+          "std": 0.0058,
+          "min": 0.7515,
+          "max": 0.7629,
+          "per_seed": [
+            0.7515,
+            0.7594,
+            0.7629
+          ]
+        },
+        "oracle_test_recall_at_1pct_fpr": {
+          "mean": 0.7148,
+          "std": 0.0032,
+          "min": 0.7122,
+          "max": 0.7183,
+          "per_seed": [
+            0.7122,
+            0.7139,
+            0.7183
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0158,
+          "std": 0.0006,
+          "min": 0.0152,
+          "max": 0.0163,
+          "per_seed": [
+            0.0152,
+            0.0163,
+            0.0161
+          ]
+        },
+        "recall_at_05pct_fpr": {
+          "mean": 0.6795,
+          "std": 0.0197,
+          "min": 0.657,
+          "max": 0.6938,
+          "per_seed": [
+            0.6877,
+            0.6938,
+            0.657
+          ]
+        },
+        "oracle_test_recall_at_05pct_fpr": {
+          "mean": 0.6366,
+          "std": 0.0053,
+          "min": 0.6308,
+          "max": 0.6413,
+          "per_seed": [
+            0.6378,
+            0.6413,
+            0.6308
+          ]
+        },
+        "actual_fpr_at_05pct_thresh": {
+          "mean": 0.0073,
+          "std": 0.0009,
+          "min": 0.0063,
+          "max": 0.0079,
+          "per_seed": [
+            0.0078,
+            0.0079,
+            0.0063
+          ]
+        }
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "mean": 0.9531,
+          "std": 0.0163,
+          "min": 0.9437,
+          "max": 0.9718,
+          "per_seed": [
+            0.9437,
+            0.9437,
+            0.9718
+          ]
+        },
+        "FAN-OUT": {
+          "mean": 0.982,
+          "std": 0.0156,
+          "min": 0.973,
+          "max": 1.0,
+          "per_seed": [
+            1.0,
+            0.973,
+            0.973
+          ]
+        },
+        "CYCLE": {
+          "mean": 0.9487,
+          "std": 0.0235,
+          "min": 0.9231,
+          "max": 0.9692,
+          "per_seed": [
+            0.9231,
+            0.9692,
+            0.9538
+          ]
+        },
+        "SCATTER-GATHER": {
+          "mean": 0.9756,
+          "std": 0.0081,
+          "min": 0.9675,
+          "max": 0.9837,
+          "per_seed": [
+            0.9675,
+            0.9756,
+            0.9837
+          ]
+        },
+        "GATHER-SCATTER": {
+          "mean": 0.9819,
+          "std": 0.0039,
+          "min": 0.9796,
+          "max": 0.9864,
+          "per_seed": [
+            0.9796,
+            0.9796,
+            0.9864
+          ]
+        },
+        "RANDOM": {
+          "mean": 0.9407,
+          "std": 0.0128,
+          "min": 0.9333,
+          "max": 0.9556,
+          "per_seed": [
+            0.9333,
+            0.9333,
+            0.9556
+          ]
+        },
+        "BIPARTITE": {
+          "mean": 0.9359,
+          "std": 0.0111,
+          "min": 0.9231,
+          "max": 0.9423,
+          "per_seed": [
+            0.9423,
+            0.9231,
+            0.9423
+          ]
+        },
+        "STACK": {
+          "mean": 0.9564,
+          "std": 0.0143,
+          "min": 0.9439,
+          "max": 0.972,
+          "per_seed": [
+            0.9439,
+            0.9533,
+            0.972
+          ]
+        },
+        "UNASSIGNED": {
+          "mean": 0.4503,
+          "std": 0.0077,
+          "min": 0.4423,
+          "max": 0.4575,
+          "per_seed": [
+            0.4423,
+            0.4575,
+            0.451
+          ]
+        }
+      },
+      "train_seconds": {
+        "mean": 221.22,
+        "std": 5.1597,
+        "min": 216.44,
+        "max": 226.69,
+        "per_seed": [
+          216.44,
+          220.53,
+          226.69
+        ]
+      }
+    },
+    {
+      "slug": "m3_dt1h_eq12",
+      "model_name": "M3-MultiGNN-dt1h",
+      "model_type": "M3",
+      "delta_t_seconds": 3600,
+      "test_metrics": {
+        "pr_auc": {
+          "mean": 0.3828,
+          "std": 0.0665,
+          "min": 0.306,
+          "max": 0.4214,
+          "per_seed": [
+            0.306,
+            0.421,
+            0.4214
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.4646,
+          "std": 0.0308,
+          "min": 0.4298,
+          "max": 0.4884,
+          "per_seed": [
+            0.4298,
+            0.4884,
+            0.4755
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7792,
+          "std": 0.0111,
+          "min": 0.7664,
+          "max": 0.7865,
+          "per_seed": [
+            0.7865,
+            0.7848,
+            0.7664
+          ]
+        },
+        "oracle_test_recall_at_1pct_fpr": {
+          "mean": 0.7361,
+          "std": 0.0085,
+          "min": 0.7288,
+          "max": 0.7454,
+          "per_seed": [
+            0.7288,
+            0.7454,
+            0.734
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0158,
+          "std": 0.0022,
+          "min": 0.0145,
+          "max": 0.0184,
+          "per_seed": [
+            0.0184,
+            0.0147,
+            0.0145
+          ]
+        },
+        "recall_at_05pct_fpr": {
+          "mean": 0.681,
+          "std": 0.0066,
+          "min": 0.6772,
+          "max": 0.6885,
+          "per_seed": [
+            0.6885,
+            0.6772,
+            0.6772
+          ]
+        },
+        "oracle_test_recall_at_05pct_fpr": {
+          "mean": 0.6535,
+          "std": 0.0116,
+          "min": 0.6404,
+          "max": 0.6623,
+          "per_seed": [
+            0.6404,
+            0.6579,
+            0.6623
+          ]
+        },
+        "actual_fpr_at_05pct_thresh": {
+          "mean": 0.0063,
+          "std": 0.0008,
+          "min": 0.0056,
+          "max": 0.0072,
+          "per_seed": [
+            0.0072,
+            0.0062,
+            0.0056
+          ]
+        }
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "mean": 0.9859,
+          "std": 0.0,
+          "min": 0.9859,
+          "max": 0.9859,
+          "per_seed": [
+            0.9859,
+            0.9859,
+            0.9859
+          ]
+        },
+        "FAN-OUT": {
+          "mean": 0.991,
+          "std": 0.0078,
+          "min": 0.9865,
+          "max": 1.0,
+          "per_seed": [
+            1.0,
+            0.9865,
+            0.9865
+          ]
+        },
+        "CYCLE": {
+          "mean": 0.9744,
+          "std": 0.0178,
+          "min": 0.9538,
+          "max": 0.9846,
+          "per_seed": [
+            0.9538,
+            0.9846,
+            0.9846
+          ]
+        },
+        "SCATTER-GATHER": {
+          "mean": 0.9892,
+          "std": 0.0124,
+          "min": 0.9756,
+          "max": 1.0,
+          "per_seed": [
+            0.9919,
+            1.0,
+            0.9756
+          ]
+        },
+        "GATHER-SCATTER": {
+          "mean": 0.9909,
+          "std": 0.0039,
+          "min": 0.9864,
+          "max": 0.9932,
+          "per_seed": [
+            0.9932,
+            0.9864,
+            0.9932
+          ]
+        },
+        "RANDOM": {
+          "mean": 0.963,
+          "std": 0.0128,
+          "min": 0.9556,
+          "max": 0.9778,
+          "per_seed": [
+            0.9556,
+            0.9556,
+            0.9778
+          ]
+        },
+        "BIPARTITE": {
+          "mean": 0.9487,
+          "std": 0.0111,
+          "min": 0.9423,
+          "max": 0.9615,
+          "per_seed": [
+            0.9423,
+            0.9615,
+            0.9423
+          ]
+        },
+        "STACK": {
+          "mean": 0.9657,
+          "std": 0.0108,
+          "min": 0.9533,
+          "max": 0.972,
+          "per_seed": [
+            0.972,
+            0.9533,
+            0.972
+          ]
+        },
+        "UNASSIGNED": {
+          "mean": 0.4808,
+          "std": 0.0278,
+          "min": 0.4488,
+          "max": 0.4989,
+          "per_seed": [
+            0.4989,
+            0.4946,
+            0.4488
+          ]
+        }
+      },
+      "train_seconds": {
+        "mean": 221.8133,
+        "std": 16.7168,
+        "min": 211.74,
+        "max": 241.11,
+        "per_seed": [
+          241.11,
+          211.74,
+          212.59
+        ]
+      }
+    },
+    {
+      "slug": "m3_dt24h_eq12",
+      "model_name": "M3-MultiGNN-dt24h",
+      "model_type": "M3",
+      "delta_t_seconds": 86400,
+      "test_metrics": {
+        "pr_auc": {
+          "mean": 0.3899,
+          "std": 0.0522,
+          "min": 0.3361,
+          "max": 0.4404,
+          "per_seed": [
+            0.4404,
+            0.3931,
+            0.3361
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.4668,
+          "std": 0.0388,
+          "min": 0.4221,
+          "max": 0.4915,
+          "per_seed": [
+            0.4915,
+            0.4869,
+            0.4221
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7649,
+          "std": 0.0076,
+          "min": 0.7585,
+          "max": 0.7734,
+          "per_seed": [
+            0.7629,
+            0.7585,
+            0.7734
+          ]
+        },
+        "oracle_test_recall_at_1pct_fpr": {
+          "mean": 0.725,
+          "std": 0.0067,
+          "min": 0.7192,
+          "max": 0.7323,
+          "per_seed": [
+            0.7323,
+            0.7192,
+            0.7235
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0165,
+          "std": 0.0029,
+          "min": 0.0138,
+          "max": 0.0196,
+          "per_seed": [
+            0.016,
+            0.0138,
+            0.0196
+          ]
+        },
+        "recall_at_05pct_fpr": {
+          "mean": 0.6693,
+          "std": 0.0136,
+          "min": 0.6553,
+          "max": 0.6824,
+          "per_seed": [
+            0.6824,
+            0.6702,
+            0.6553
+          ]
+        },
+        "oracle_test_recall_at_05pct_fpr": {
+          "mean": 0.6378,
+          "std": 0.0135,
+          "min": 0.6264,
+          "max": 0.6527,
+          "per_seed": [
+            0.6527,
+            0.6264,
+            0.6343
+          ]
+        },
+        "actual_fpr_at_05pct_thresh": {
+          "mean": 0.0063,
+          "std": 0.0002,
+          "min": 0.0061,
+          "max": 0.0066,
+          "per_seed": [
+            0.0063,
+            0.0066,
+            0.0061
+          ]
+        }
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "mean": 0.9577,
+          "std": 0.0373,
+          "min": 0.9155,
+          "max": 0.9859,
+          "per_seed": [
+            0.9859,
+            0.9155,
+            0.9718
+          ]
+        },
+        "FAN-OUT": {
+          "mean": 0.982,
+          "std": 0.0078,
+          "min": 0.973,
+          "max": 0.9865,
+          "per_seed": [
+            0.9865,
+            0.973,
+            0.9865
+          ]
+        },
+        "CYCLE": {
+          "mean": 0.9641,
+          "std": 0.0495,
+          "min": 0.9077,
+          "max": 1.0,
+          "per_seed": [
+            1.0,
+            0.9077,
+            0.9846
+          ]
+        },
+        "SCATTER-GATHER": {
+          "mean": 0.9702,
+          "std": 0.0047,
+          "min": 0.9675,
+          "max": 0.9756,
+          "per_seed": [
+            0.9756,
+            0.9675,
+            0.9675
+          ]
+        },
+        "GATHER-SCATTER": {
+          "mean": 0.9819,
+          "std": 0.0104,
+          "min": 0.9728,
+          "max": 0.9932,
+          "per_seed": [
+            0.9796,
+            0.9728,
+            0.9932
+          ]
+        },
+        "RANDOM": {
+          "mean": 0.9481,
+          "std": 0.0128,
+          "min": 0.9333,
+          "max": 0.9556,
+          "per_seed": [
+            0.9556,
+            0.9333,
+            0.9556
+          ]
+        },
+        "BIPARTITE": {
+          "mean": 0.9295,
+          "std": 0.0111,
+          "min": 0.9231,
+          "max": 0.9423,
+          "per_seed": [
+            0.9423,
+            0.9231,
+            0.9231
+          ]
+        },
+        "STACK": {
+          "mean": 0.9657,
+          "std": 0.0143,
+          "min": 0.9533,
+          "max": 0.9813,
+          "per_seed": [
+            0.9626,
+            0.9533,
+            0.9813
+          ]
+        },
+        "UNASSIGNED": {
+          "mean": 0.4641,
+          "std": 0.0151,
+          "min": 0.4466,
+          "max": 0.4728,
+          "per_seed": [
+            0.4466,
+            0.4728,
+            0.4728
+          ]
+        }
+      },
+      "train_seconds": {
+        "mean": 237.53,
+        "std": 16.7145,
+        "min": 223.09,
+        "max": 255.84,
+        "per_seed": [
+          255.84,
+          223.09,
+          233.66
+        ]
+      }
+    }
+  ],
+  "m4_frontiers_eq12": {
+    "dt0": {
+      "M4_topk_1pct": {
+        "actual_escalation_rate": {
+          "mean": 0.0134,
+          "std": 0.0,
+          "min": 0.0134,
+          "max": 0.0134,
+          "per_seed": [
+            0.0134,
+            0.0134,
+            0.0134
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.5128,
+          "std": 0.0021,
+          "min": 0.5104,
+          "max": 0.5143,
+          "per_seed": [
+            0.5104,
+            0.5143,
+            0.5137
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.5191,
+          "std": 0.0079,
+          "min": 0.5115,
+          "max": 0.5273,
+          "per_seed": [
+            0.5187,
+            0.5273,
+            0.5115
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7334,
+          "std": 0.0013,
+          "min": 0.7323,
+          "max": 0.7349,
+          "per_seed": [
+            0.7323,
+            0.7349,
+            0.7332
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0153,
+          "std": 0.0003,
+          "min": 0.0152,
+          "max": 0.0157,
+          "per_seed": [
+            0.0152,
+            0.0152,
+            0.0157
+          ]
+        }
+      },
+      "M4_full_fusion_100pct": {
+        "actual_escalation_rate": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0,
+          "per_seed": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.5182,
+          "std": 0.0025,
+          "min": 0.5154,
+          "max": 0.52,
+          "per_seed": [
+            0.5154,
+            0.52,
+            0.5193
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.5191,
+          "std": 0.0079,
+          "min": 0.5115,
+          "max": 0.5273,
+          "per_seed": [
+            0.5187,
+            0.5273,
+            0.5115
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7708,
+          "std": 0.0044,
+          "min": 0.7664,
+          "max": 0.7752,
+          "per_seed": [
+            0.7708,
+            0.7752,
+            0.7664
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0141,
+          "std": 0.0003,
+          "min": 0.0138,
+          "max": 0.0143,
+          "per_seed": [
+            0.0142,
+            0.0138,
+            0.0143
+          ]
+        }
+      }
+    },
+    "dt1h": {
+      "M4_topk_1pct": {
+        "actual_escalation_rate": {
+          "mean": 0.0134,
+          "std": 0.0,
+          "min": 0.0134,
+          "max": 0.0134,
+          "per_seed": [
+            0.0134,
+            0.0134,
+            0.0134
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.5215,
+          "std": 0.0038,
+          "min": 0.5171,
+          "max": 0.5238,
+          "per_seed": [
+            0.5171,
+            0.5235,
+            0.5238
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.5299,
+          "std": 0.0054,
+          "min": 0.5265,
+          "max": 0.5361,
+          "per_seed": [
+            0.5271,
+            0.5265,
+            0.5361
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.734,
+          "std": 0.0017,
+          "min": 0.7323,
+          "max": 0.7358,
+          "per_seed": [
+            0.7358,
+            0.7323,
+            0.734
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0154,
+          "std": 0.0002,
+          "min": 0.0152,
+          "max": 0.0156,
+          "per_seed": [
+            0.0156,
+            0.0152,
+            0.0154
+          ]
+        }
+      },
+      "M4_full_fusion_100pct": {
+        "actual_escalation_rate": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0,
+          "per_seed": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.5286,
+          "std": 0.0042,
+          "min": 0.5237,
+          "max": 0.5312,
+          "per_seed": [
+            0.5237,
+            0.5309,
+            0.5312
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.5299,
+          "std": 0.0054,
+          "min": 0.5265,
+          "max": 0.5361,
+          "per_seed": [
+            0.5271,
+            0.5265,
+            0.5361
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7752,
+          "std": 0.0017,
+          "min": 0.7734,
+          "max": 0.7769,
+          "per_seed": [
+            0.7752,
+            0.7769,
+            0.7734
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0141,
+          "std": 0.0009,
+          "min": 0.0135,
+          "max": 0.0151,
+          "per_seed": [
+            0.0151,
+            0.0135,
+            0.0138
+          ]
+        }
+      }
+    },
+    "dt24h": {
+      "M4_topk_1pct": {
+        "actual_escalation_rate": {
+          "mean": 0.0134,
+          "std": 0.0,
+          "min": 0.0134,
+          "max": 0.0134,
+          "per_seed": [
+            0.0134,
+            0.0134,
+            0.0134
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.5208,
+          "std": 0.0046,
+          "min": 0.5172,
+          "max": 0.5261,
+          "per_seed": [
+            0.5261,
+            0.5193,
+            0.5172
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.5286,
+          "std": 0.0074,
+          "min": 0.5233,
+          "max": 0.537,
+          "per_seed": [
+            0.537,
+            0.5254,
+            0.5233
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7337,
+          "std": 0.0005,
+          "min": 0.7332,
+          "max": 0.734,
+          "per_seed": [
+            0.734,
+            0.734,
+            0.7332
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0153,
+          "std": 0.0005,
+          "min": 0.0147,
+          "max": 0.0156,
+          "per_seed": [
+            0.0156,
+            0.0147,
+            0.0155
+          ]
+        }
+      },
+      "M4_full_fusion_100pct": {
+        "actual_escalation_rate": {
+          "mean": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0,
+          "per_seed": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "pr_auc": {
+          "mean": 0.5271,
+          "std": 0.0048,
+          "min": 0.5228,
+          "max": 0.5324,
+          "per_seed": [
+            0.5324,
+            0.5262,
+            0.5228
+          ]
+        },
+        "minority_f1": {
+          "mean": 0.5286,
+          "std": 0.0074,
+          "min": 0.5233,
+          "max": 0.537,
+          "per_seed": [
+            0.537,
+            0.5254,
+            0.5233
+          ]
+        },
+        "recall_at_1pct_fpr": {
+          "mean": 0.7699,
+          "std": 0.0063,
+          "min": 0.7647,
+          "max": 0.7769,
+          "per_seed": [
+            0.7647,
+            0.7769,
+            0.7682
+          ]
+        },
+        "actual_fpr_at_1pct_thresh": {
+          "mean": 0.0138,
+          "std": 0.0007,
+          "min": 0.013,
+          "max": 0.0142,
+          "per_seed": [
+            0.0141,
+            0.013,
+            0.0142
+          ]
+        }
+      }
+    }
+  }
+}

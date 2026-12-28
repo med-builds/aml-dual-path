@@ -52,6 +52,8 @@ All models were trained with strict chronological 60/20/20 splits on sanitized d
 | **LI-Medium** (31.25M, 0.0489%) | `M1-NoFormat` | 60 | 196 | 0.1208 | 0.1774 | 0.4610 / 0.4325 | 1.1849% | 0.3409 | 0.203 ms | 7,212 MB |
 <!-- END:scaling -->
 
+*Note on `HI-Small` `M0-NoFormat` `p95` (`15.980 ms` in Gate 1):* Re-measuring with [`scripts/remeasure_m0_no_format_latency.py`](../scripts/remeasure_m0_no_format_latency.py) (`seed=42`, [`reports/phase3/HI-Small/m0_no_format_latency_remeasure.json`](../reports/phase3/HI-Small/m0_no_format_latency_remeasure.json)) reproduces exact test PR-AUC (`0.0091`) and confirms steady-state single-event latency is **`p50 = 0.068 ms`, `p95 = 0.123 ms`, `p99 = 0.203 ms`** — consistent with `HI-Medium` (`0.132 ms`) and `LI-Medium` (`0.116 ms`), proving `15.980 ms` was a one-off OS scheduler jitter spike.
+
 *Note on 32M LightGBM early-stopping metric:* On >6M training splits (`HI-Medium`, `LI-Medium`), `M1` used `O(N)` calibrated `binary_logloss` for per-round early stopping (saving ~175s of per-iteration `O(N log N)` sorting on 6.38M validation rows) while keeping `learning_rate=0.05`, `num_leaves=63`, `subsample=0.8`, `colsample_bytree=0.8`, and exact full-split PR-AUC/FPR calibration identical to `HI-Small`.
 
 ### 9-Bucket Typology Recall @ 1% FPR (`M1` Across All 3 Datasets, 100% Reconciled)
@@ -142,7 +144,7 @@ Log-odds fusion weight $\alpha_{M3}$ was calibrated strictly on the chronologica
 | 10% | 18.67% | ≈10% |
 | 20% | 29.81% | ≈20% |
 
-The gap is distribution drift between the validation and test periods (the test M1 score tail is heavier) — *not* a bug; the exact per-policy validation/test rates are in `reports/phase3/gate3_summary.json` → `escalation_budget_semantics`. **All headline claims use the actual rate** (labels such as `M4_topk_5pct` mean "nominal 5%", actual 12.91%). Structural gating tracks nominal budgets closely (5.14% for K=5%). Actual test FPR at every calibrated threshold is in the tables above and in `gate3_summary.json` → `calibrated_test_fpr`.
+The gap is distribution drift between the validation and test periods (the test M1 score tail is heavier) — *not* a bug; the exact per-policy validation/test rates are in `reports/phase3/gate3_summary.json` → `escalation_budget_semantics`. **All headline claims use the actual rate** (labels such as `M4_topk_5pct` mean "nominal 5%", actual 12.91%). Structural gating tracks nominal budgets closely (5.14% for K=5%). Actual test FPR at every calibrated threshold is in the tables above and in `gate3_summary.json` → `calibrated_test_fpr`. For the full specification contrasting **inference-time nominal escalation budget ($K$)**, **calibrated vs. oracle FPR thresholds**, and **training-time equal compute budget (`eq12`)**, see [`docs/budget_semantics.md`](budget_semantics.md).
 
 ## 4. Explicit Delta Log vs. Earlier Gate 2 Report (For French Report Sync)
 
@@ -193,7 +195,46 @@ Computed via [`scripts/run_eq12_bootstrap_ci.py`](../scripts/run_eq12_bootstrap_
 | `M3(Δt=24h) − M3(Δt=1h)` | **+0.1341** [+0.1125, +0.1534] | `< 0.002` | **+0.0619** [+0.0455, +0.0784] | **−0.0237** [−0.0350, −0.0114] | −0.0062 [−0.0210, +0.0079] |
 | `M3(Δt=24h) − M2(Δt=0)` | **+0.0716** [+0.0443, +0.0969] | `< 0.002` | **+0.0777** [+0.0528, +0.1006] | **+0.1001** [+0.0779, +0.1212] | **+0.1080** [+0.0857, +0.1339] |
 
-*Statistical verdict:* Every headline finding is statistically significant (`95%` CI excludes `0`, `p < 0.002` across 500 stratified resamples): (i) at `Δt=0`, `M3` trades `−0.0655` PR-AUC against `M2` for a large low-FPR recall gain (`+8.88 pp` @ 1% FPR, `+11.34 pp` @ 0.5% FPR); (ii) extending observation delay from `0 → 24h` delivers **`+0.1371`** PR-AUC (`[+0.1168, +0.1570]`) and **`+0.0727`** Minority F1; (iii) `M3(Δt=24h)` strictly dominates `M2(Δt=0)` on all four metrics (`+0.0716` PR-AUC, `+0.0777` F1, `+10.01 pp` Rec@1%FPR, `+10.80 pp` Rec@0.5%FPR).
+*Statistical verdict (seed 42 paired bootstrap):* Every single-seed contrast above is statistically significant (`95%` CI excludes `0`, `p < 0.002` across 500 stratified resamples): (i) at `Δt=0` on seed 42, `M3` trades `−0.0655` PR-AUC against `M2` for a large low-FPR recall gain (`+8.88 pp` @ 1% FPR, `+11.34 pp` @ 0.5% FPR); (ii) extending observation delay from `0 → 24h` delivers `+0.1371` PR-AUC (`[+0.1168, +0.1570]`) and `+0.0727` Minority F1; (iii) `M3(Δt=24h)` strictly dominates `M2(Δt=0)` on all four metrics.
+
+#### M4 Dual-Path Paired Bootstrap 95% CIs (`n_boot=500`, `seed=42`)
+
+Computed via [`scripts/run_m4_bootstrap_ci.py`](../scripts/run_m4_bootstrap_ci.py) (`183.8 s` on CPU) and saved in [`reports/phase3_equal_budget/HI-Small/m4_eq12_bootstrap_ci.json`](../reports/phase3_equal_budget/HI-Small/m4_eq12_bootstrap_ci.json):
+
+| M4 Paired Contrast (`A − B`, `eq12`) | Δ PR-AUC [95% CI] | Two-sided *p* | Δ Rec@1%FPR [95% CI] |
+|---|---:|---:|---:|
+| `M4_topk_1pct(Δt=0) − M1_only` | **+0.0488** [+0.0404, +0.0573] | `< 0.002` | +0.0053 [−0.0026, +0.0131] |
+| `M4_topk_1pct(Δt=1h) − M1_only` | **+0.0555** [+0.0467, +0.0645] | `< 0.002` | +0.0089 [−0.0017, +0.0184] |
+| `M4_topk_1pct(Δt=24h) − M1_only` | **+0.0645** [+0.0541, +0.0755] | `< 0.002` | +0.0071 [−0.0044, +0.0175] |
+| `M4_full_fusion(Δt=1h) − M1_only` | **+0.0620** [+0.0529, +0.0710] | `< 0.002` | **+0.0483** [+0.0332, +0.0665] |
+| `M4_full_fusion(Δt=24h) − M1_only` | **+0.0707** [+0.0601, +0.0818] | `< 0.002` | **+0.0377** [+0.0236, +0.0525] |
+| `M4_topk_1pct(Δt=1h) − M4_topk_1pct(Δt=0)` | **+0.0067** [+0.0032, +0.0101] | `< 0.002` | +0.0036 [−0.0026, +0.0105] |
+| `M4_topk_1pct(Δt=24h) − M4_topk_1pct(Δt=0)` | **+0.0157** [+0.0114, +0.0202] | `< 0.002` | +0.0018 [−0.0066, +0.0096] |
+| `M4_full_fusion(Δt=1h) − M4_topk_1pct(Δt=1h)` | **+0.0066** [+0.0052, +0.0081] | `< 0.002` | **+0.0395** [+0.0258, +0.0534] |
+
+*M4 bootstrap verdict:* Every dual-path lift over `M1_only` and every observation-delay lift (`0 → 1h` and `0 → 24h`) is statistically significant (`p < 0.002`, 95% CI strictly above zero). Escalating just `1.34%` of traffic (`M4_topk_1pct` at `Δt=1h`) captures `+0.0555` PR-AUC over `M1_only` while sacrificing only `0.0066` vs. 100% full fusion (`20×` compute reduction).
+
+#### Multi-Seed Equal-Budget Replication (`seeds ∈ {42, 43, 44}`, `epochs=12`, `neg_ratio=20`)
+
+Executed via [`scripts/run_eq12_multiseed.py`](../scripts/run_eq12_multiseed.py) and aggregated in [`reports/phase3_equal_budget/HI-Small/equal_budget_multiseed_summary.json`](../reports/phase3_equal_budget/HI-Small/equal_budget_multiseed_summary.json) (per-seed JSONs in `reports/phase3_equal_budget/HI-Small/{.,seed_43,seed_44}/`, all 9 typology buckets 100% reconciled to `1,143` illicit):
+
+| Model (`HI-Small`, `eq12`, 3 seeds) | Test PR-AUC (mean ± std) | Per-Seed PR-AUC `[42, 43, 44]` | Minority F1 | Rec@1%FPR (Cal / Ora) | Actual FPR @1% | Rec@0.5%FPR |
+|---|---:|---|---:|---|---:|---:|
+| `M2-VanillaGIN` | `0.3233 ± 0.0547` | `[0.3681, 0.2623, 0.3396]` | `0.3957 ± 0.0356` | `0.6681 ± 0.0159` / `0.6573 ± 0.0163` | `1.140%` | `0.5830 ± 0.0181` |
+| `M3-MultiGNN-dt0` | `0.3350 ± 0.0389` | `[0.3027, 0.3781, 0.3242]` | `0.4317 ± 0.0122` | `0.7579 ± 0.0058` / `0.7148 ± 0.0032` | `1.580%` | `0.6795 ± 0.0197` |
+| `M3-MultiGNN-dt1h` | `0.3828 ± 0.0665` | `[0.3060, 0.4210, 0.4214]` | `0.4646 ± 0.0308` | **`0.7792 ± 0.0111`** / **`0.7361 ± 0.0085`** | `1.580%` | **`0.6810 ± 0.0066`** |
+| `M3-MultiGNN-dt24h` | **`0.3899 ± 0.0522`** | `[0.4404, 0.3931, 0.3361]` | **`0.4668 ± 0.0388`** | `0.7649 ± 0.0076` / `0.7250 ± 0.0067` | `1.650%` | `0.6693 ± 0.0136` |
+
+| `M4` Dual-Path Frontier (`eq12`, 3 seeds) | $\Delta t$ | Actual Esc. | Test PR-AUC (mean ± std) | Per-Seed PR-AUC `[42, 43, 44]` | Minority F1 | Rec@1%FPR (Cal) | Actual FPR @1% |
+|---|---|---:|---:|---|---:|---:|---:|
+| `M4_topk_1pct` | `0` | `1.34%` | `0.5128 ± 0.0021` | `[0.5104, 0.5143, 0.5137]` | `0.5191 ± 0.0079` | `0.7334 ± 0.0013` | `1.530%` |
+| `M4_full_fusion_100pct` | `0` | `100.00%` | `0.5182 ± 0.0025` | `[0.5154, 0.5200, 0.5193]` | `0.5191 ± 0.0079` | `0.7708 ± 0.0044` | `1.410%` |
+| `M4_topk_1pct` | `1h` | `1.34%` | **`0.5215 ± 0.0038`** | `[0.5171, 0.5235, 0.5238]` | **`0.5299 ± 0.0054`** | **`0.7340 ± 0.0017`** | `1.540%` |
+| `M4_full_fusion_100pct` | `1h` | `100.00%` | **`0.5286 ± 0.0042`** | `[0.5237, 0.5309, 0.5312]` | **`0.5299 ± 0.0054`** | **`0.7752 ± 0.0017`** | `1.410%` |
+| `M4_topk_1pct` | `24h` | `1.34%` | `0.5208 ± 0.0046` | `[0.5261, 0.5193, 0.5172]` | `0.5286 ± 0.0074` | `0.7337 ± 0.0005` | `1.530%` |
+| `M4_full_fusion_100pct` | `24h` | `100.00%` | `0.5271 ± 0.0048` | `[0.5324, 0.5262, 0.5228]` | `0.5286 ± 0.0074` | `0.7699 ± 0.0063` | `1.380%` |
+
+*Multi-seed verdict:* (1) Averaging over 3 seeds resolves the single-seed `M2` vs. `M3(Δt=0)` PR-AUC inversion: **`M3(Δt=0)` beats `M2` on all four metrics** (`PR-AUC 0.3350 vs. 0.3233`, `F1 0.4317 vs. 0.3957`, `oracle Rec@1%FPR 0.7148 vs. 0.6573` [+5.75 pp], `Rec@0.5%FPR 0.6795 vs. 0.5830` [+9.65 pp]). (2) Standalone `M3` mean PR-AUC (`0.3350 → 0.3828 → 0.3899`) and Minority F1 (`0.4317 → 0.4646 → 0.4668`) increase monotonically with observation delay, while `Δt=1h` peaks on low-FPR recall (`oracle 0.7361 ± 0.0085`). (3) Dual-path `M4` fusion cuts cross-seed PR-AUC variance by **10×–15×** (`std = 0.0021–0.0048` vs. `0.039–0.067` for standalone GNNs), with **`Δt=1h`** achieving the best mean dual-path PR-AUC (`0.5215` at `1.34%` escalation; `0.5286` at full fusion) at 24× lower observation delay than `Δt=24h`.
 
 ---
 

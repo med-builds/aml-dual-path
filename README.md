@@ -44,27 +44,42 @@ flowchart LR
 ```
 
 Conventions, commands and how to add a model: see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).  
-Profiling record: [docs/profiling.md](docs/profiling.md) · Kaggle T4 runbook: [docs/kaggle_runbook.md](docs/kaggle_runbook.md) · Gate 4 sign-off: [docs/gate4_signoff.md](docs/gate4_signoff.md).
+Budget & threshold calibration semantics: [docs/budget_semantics.md](docs/budget_semantics.md) · Profiling record: [docs/profiling.md](docs/profiling.md) · Kaggle T4 runbook: [docs/kaggle_runbook.md](docs/kaggle_runbook.md) · Gate 3 sign-off: [docs/gate3_signoff.md](docs/gate3_signoff.md) · Gate 4 sign-off: [docs/gate4_signoff.md](docs/gate4_signoff.md).
 
-## Quick Start
+## Reproducing CPU Results (Exact Commands)
 
 ```bash
-# Install environment
+# 0. Install environment
 uv sync
 
-# Run full unit, invariant, serving & regression-pin test suite
-uv run pytest
-
-# Phase 1: Splits, 9-bucket reconciliation, and M0/M0-NoFormat baselines
+# 1. Phase 1: Sanitized chronological 60/20/20 splits, 9-bucket reconciliation, and M0/M0-NoFormat
 uv run python scripts/run_phase1.py --datasets HI-Small HI-Medium LI-Medium
 
-# Phase 2/3: M1 Fast Path, M2 Vanilla GIN, and M3 Directed-Multigraph GNN
+# 2. Phase 2/3 Fast Path: M1 and M1-NoFormat across all 3 datasets (100% full val/test)
 uv run python scripts/run_phase2_m1.py --dataset HI-Small
-uv run python scripts/run_phase2_gnn.py --dataset HI-Small --model M3 --delta-t-seconds 3600
+uv run python scripts/run_phase2_m1.py --dataset HI-Medium
+uv run python scripts/run_phase2_m1.py --dataset LI-Medium
 
-# Phase 4: Dual-path chronological replay load test (CPU) + Docker Compose (Redpanda/Redis/SAR UI)
+# 3. Equal-Budget (eq12: 12 epochs, neg_ratio=20) HI-Small Multi-Seed GNN & M4 Suite (seeds 42/43/44)
+uv run python scripts/run_eq12_multiseed.py --seeds 42 43 44 --skip-existing
+
+# 4. Stratified Paired Bootstrap 95% CIs (n_boot=500, seed=42) for M2/M3 and M4 eq12
+uv run python scripts/run_eq12_bootstrap_ci.py --n-boot 500 --seed 42
+uv run python scripts/run_m4_bootstrap_ci.py --n-boot 500 --seed 42
+
+# 5. Clean steady-state p95 latency re-measure for HI-Small M0-NoFormat
+uv run python scripts/remeasure_m0_no_format_latency.py --seed 42
+
+# 6. Phase 4 Dual-Path Streaming (CPU): 10k in-memory load test, full 7-day M1 concordance, live Redpanda
 uv run python scripts/run_phase4_loadtest.py --warmup-events 5000 --replay-events 10000
-docker compose up -d
+uv run python scripts/run_phase4_7d_concordance.py --eval-events 10000
+docker compose up -d redpanda && uv run python scripts/run_phase4_live_redpanda.py && docker compose down
+
+# 7. Full Quality Gate (lint, format, McCabe C901 <= 10, pytest + coverage)
+uv run ruff check .
+uv run ruff format --check .
+uv run ruff check --select C901 --config "lint.mccabe.max-complexity = 10" src/ kaggle/
+uv run pytest --cov --cov-report=term-missing --cov-report=json:reports/quality/coverage.json --junitxml=reports/quality/junit.xml
 ```
 
 ## Non-Negotiable Phase 1 Safeguards Implemented

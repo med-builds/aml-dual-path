@@ -50,11 +50,14 @@ def _run_one_seed(
     eq_root: Path,
     fallback_reports_dir: Path,
     skip_existing: bool,
+    only_slugs: set[str] | None = None,
 ) -> Path:
     out_dir = _seed_out_dir(eq_root, seed)
     scratch_dir = split_dir if seed == 42 else split_dir / "multiseed_scratch" / f"seed_{seed}"
     hp = GnnHyperParams(epochs=12, neg_ratio=20, seed=seed, device="cpu")
     for spec in EQ12_SPECS:
+        if only_slugs is not None and spec.slug not in only_slugs:
+            continue
         res_path = out_dir / f"{spec.slug}_results.json"
         if skip_existing and res_path.exists():
             report = json.loads(res_path.read_text(encoding="utf-8"))
@@ -74,10 +77,11 @@ def _run_one_seed(
                     fallback_reports_dir=fallback_reports_dir,
                     scratch_dir=scratch_dir,
                 )
-    summary = build_equal_budget_summary(out_dir)
-    (out_dir / "equal_budget_summary.json").write_text(
-        json.dumps(summary, indent=2) + "\n", encoding="utf-8"
-    )
+    if all((out_dir / f"{s.slug}_results.json").exists() for s in EQ12_SPECS):
+        summary = build_equal_budget_summary(out_dir)
+        (out_dir / "equal_budget_summary.json").write_text(
+            json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+        )
     return out_dir
 
 
@@ -87,17 +91,18 @@ def main() -> None:
     parser.add_argument(
         "--eq-root", type=Path, default=Path("reports/phase3_equal_budget/HI-Small")
     )
-    parser.add_argument("--fallback-reports-dir", type=Path, default=Path("reports/phase3"))
+    parser.add_argument("--fallback-reports-dir", type=Path, default=Path("reports/phase2"))
     parser.add_argument("--seeds", type=int, nargs="+", default=[42, 43, 44])
+    parser.add_argument("--slugs", type=str, nargs="*", default=None)
     parser.add_argument("--skip-existing", action="store_true")
     args = parser.parse_args()
 
-    logger.info("Loading HI-Small multigraph once for seeds=%s", args.seeds)
+    only_slugs = set(args.slugs) if args.slugs else None
+    logger.info("Loading HI-Small multigraph once for seeds=%s slugs=%s", args.seeds, only_slugs)
     graph, meta = build_multigraph_from_parquet_dir(args.split_dir, include_payment_format=True)
 
-    seed_dirs: dict[int, Path] = {}
     for seed in args.seeds:
-        seed_dirs[seed] = _run_one_seed(
+        _run_one_seed(
             seed=seed,
             graph=graph,
             meta=meta,
@@ -105,13 +110,21 @@ def main() -> None:
             eq_root=args.eq_root,
             fallback_reports_dir=args.fallback_reports_dir,
             skip_existing=args.skip_existing,
+            only_slugs=only_slugs,
         )
 
-    all_seeds_dirs = {42: args.eq_root, **seed_dirs}
-    multi = build_multiseed_equal_budget_summary(all_seeds_dirs)
-    out_path = args.eq_root / "equal_budget_multiseed_summary.json"
-    out_path.write_text(json.dumps(multi, indent=2) + "\n", encoding="utf-8")
-    logger.info("Wrote multi-seed summary to %s (seeds=%s)", out_path, sorted(all_seeds_dirs))
+    complete_seed_dirs: dict[int, Path] = {}
+    for seed in (42, 43, 44):
+        sdir = _seed_out_dir(args.eq_root, seed)
+        if all((sdir / f"{s.slug}_results.json").exists() for s in EQ12_SPECS):
+            complete_seed_dirs[seed] = sdir
+    if len(complete_seed_dirs) >= 2:
+        multi = build_multiseed_equal_budget_summary(complete_seed_dirs)
+        out_path = args.eq_root / "equal_budget_multiseed_summary.json"
+        out_path.write_text(json.dumps(multi, indent=2) + "\n", encoding="utf-8")
+        logger.info(
+            "Wrote multi-seed summary to %s (seeds=%s)", out_path, sorted(complete_seed_dirs)
+        )
 
 
 if __name__ == "__main__":

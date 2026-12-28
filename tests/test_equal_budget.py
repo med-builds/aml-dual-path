@@ -77,6 +77,22 @@ def test_build_multiseed_equal_budget_summary_aggregates_and_checks_invariants(
         build_multiseed_equal_budget_summary({42: EQ_DIR, 99: bad_dir})
 
 
+def test_committed_multiseed_summary_invariants() -> None:
+    multi = build_multiseed_equal_budget_summary(
+        {42: EQ_DIR, 43: EQ_DIR / "seed_43", 44: EQ_DIR / "seed_44"}
+    )
+    assert multi["equal_budget"] == {"epochs": 12, "neg_ratio": 20, "seeds": [42, 43, 44]}
+    assert multi["n_seeds"] == 3
+    by_slug = {m["slug"]: m for m in multi["models"]}
+    # Mean M3 PR-AUC increases monotonically with observation delay across 3 seeds.
+    means = [
+        by_slug[s]["test_metrics"]["pr_auc"]["mean"]
+        for s in ("m3_dt0_eq12", "m3_dt1h_eq12", "m3_dt24h_eq12")
+    ]
+    assert means[0] < means[1] < means[2]
+    assert set(multi["m4_frontiers_eq12"].keys()) == {"dt0", "dt1h", "dt24h"}
+
+
 def test_reconcile_typology_buckets_rejects_missing_or_bad_total() -> None:
     with pytest.raises(ValueError, match="Missing typology buckets"):
         reconcile_typology_buckets({"FAN-IN": {"total": 10, "detected": 5, "recall": 0.5}})

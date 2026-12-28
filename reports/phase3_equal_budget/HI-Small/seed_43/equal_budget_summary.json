@@ -1,0 +1,473 @@
+{
+  "dataset": "HI-Small",
+  "split_protocol": "strict chronological 60/20/20, no future edges beyond stated delta_t",
+  "equal_budget": {
+    "epochs": 12,
+    "neg_ratio": 20,
+    "seed": 43
+  },
+  "test_illicit_reconciled": 1143,
+  "models": [
+    {
+      "slug": "m2_dt0_eq12",
+      "model_name": "M2-VanillaGIN",
+      "model_type": "M2",
+      "delta_t_seconds": 0,
+      "seed": 43,
+      "hardware": {
+        "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+        "arch": "x86_64",
+        "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+        "cpu_count_logical": 4,
+        "ram_total_gb": 15.64,
+        "device": "cpu",
+        "gpu": "none (CPU-only)",
+        "python": "3.12.16",
+        "torch": "2.8.0+cpu",
+        "lightgbm": "4.7.0"
+      },
+      "hyperparams": {
+        "epochs": 12,
+        "best_epoch": 7,
+        "hidden_dim": 64,
+        "num_layers": 2,
+        "fanouts": [
+          10,
+          5
+        ],
+        "batch_size": 1024,
+        "neg_ratio": 20,
+        "lr": 0.002,
+        "pos_weight": 0.5,
+        "seed": 43
+      },
+      "temporal_invariant_batches_verified": 12,
+      "test_metrics": {
+        "pr_auc": 0.2623220504642572,
+        "minority_f1": 0.3547028544688816,
+        "recall_at_1pct_fpr": 0.6552930883639545,
+        "oracle_test_recall_at_1pct_fpr": 0.6439195100612424,
+        "actual_fpr_at_1pct_thresh": 0.01100162180014887,
+        "recall_at_05pct_fpr": 0.5704286964129484,
+        "oracle_test_recall_at_05pct_fpr": 0.5686789151356081,
+        "actual_fpr_at_05pct_thresh": 0.005098072078911176
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "total": 71,
+          "detected": 54,
+          "recall": 0.7605633802816901
+        },
+        "FAN-OUT": {
+          "total": 74,
+          "detected": 73,
+          "recall": 0.9864864864864865
+        },
+        "CYCLE": {
+          "total": 65,
+          "detected": 54,
+          "recall": 0.8307692307692308
+        },
+        "SCATTER-GATHER": {
+          "total": 123,
+          "detected": 118,
+          "recall": 0.959349593495935
+        },
+        "GATHER-SCATTER": {
+          "total": 147,
+          "detected": 140,
+          "recall": 0.9523809523809523
+        },
+        "RANDOM": {
+          "total": 45,
+          "detected": 41,
+          "recall": 0.9111111111111111
+        },
+        "BIPARTITE": {
+          "total": 52,
+          "detected": 42,
+          "recall": 0.8076923076923077
+        },
+        "STACK": {
+          "total": 107,
+          "detected": 91,
+          "recall": 0.8504672897196262
+        },
+        "UNASSIGNED": {
+          "total": 459,
+          "detected": 136,
+          "recall": 0.2962962962962963
+        }
+      },
+      "systems": {
+        "train_seconds": 69.56,
+        "total_seconds": 121.26,
+        "single_event_latency_ms": {
+          "p50": 1.867,
+          "p95": 2.374,
+          "p99": 2.974
+        },
+        "peak_rss_mb": 5011.2
+      }
+    },
+    {
+      "slug": "m3_dt0_eq12",
+      "model_name": "M3-MultiGNN-dt0",
+      "model_type": "M3",
+      "delta_t_seconds": 0,
+      "seed": 43,
+      "hardware": {
+        "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+        "arch": "x86_64",
+        "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+        "cpu_count_logical": 4,
+        "ram_total_gb": 15.64,
+        "device": "cpu",
+        "gpu": "none (CPU-only)",
+        "python": "3.12.16",
+        "torch": "2.8.0+cpu",
+        "lightgbm": "4.7.0"
+      },
+      "hyperparams": {
+        "epochs": 12,
+        "best_epoch": 9,
+        "hidden_dim": 64,
+        "num_layers": 2,
+        "fanouts": [
+          10,
+          5
+        ],
+        "batch_size": 1024,
+        "neg_ratio": 20,
+        "lr": 0.002,
+        "pos_weight": 0.5,
+        "seed": 43
+      },
+      "temporal_invariant_batches_verified": 12,
+      "test_metrics": {
+        "pr_auc": 0.3781469664713117,
+        "minority_f1": 0.44300278035217794,
+        "recall_at_1pct_fpr": 0.7594050743657043,
+        "oracle_test_recall_at_1pct_fpr": 0.7139107611548556,
+        "actual_fpr_at_1pct_thresh": 0.01626335273906764,
+        "recall_at_05pct_fpr": 0.6937882764654418,
+        "oracle_test_recall_at_05pct_fpr": 0.6412948381452318,
+        "actual_fpr_at_05pct_thresh": 0.007905906014463105
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "total": 71,
+          "detected": 67,
+          "recall": 0.9436619718309859
+        },
+        "FAN-OUT": {
+          "total": 74,
+          "detected": 72,
+          "recall": 0.972972972972973
+        },
+        "CYCLE": {
+          "total": 65,
+          "detected": 63,
+          "recall": 0.9692307692307692
+        },
+        "SCATTER-GATHER": {
+          "total": 123,
+          "detected": 120,
+          "recall": 0.975609756097561
+        },
+        "GATHER-SCATTER": {
+          "total": 147,
+          "detected": 144,
+          "recall": 0.9795918367346939
+        },
+        "RANDOM": {
+          "total": 45,
+          "detected": 42,
+          "recall": 0.9333333333333333
+        },
+        "BIPARTITE": {
+          "total": 52,
+          "detected": 48,
+          "recall": 0.9230769230769231
+        },
+        "STACK": {
+          "total": 107,
+          "detected": 102,
+          "recall": 0.9532710280373832
+        },
+        "UNASSIGNED": {
+          "total": 459,
+          "detected": 210,
+          "recall": 0.45751633986928103
+        }
+      },
+      "systems": {
+        "train_seconds": 220.53,
+        "total_seconds": 416.69,
+        "single_event_latency_ms": {
+          "p50": 3.463,
+          "p95": 5.065,
+          "p99": 5.627
+        },
+        "peak_rss_mb": 5011.2
+      }
+    },
+    {
+      "slug": "m3_dt1h_eq12",
+      "model_name": "M3-MultiGNN-dt1h",
+      "model_type": "M3",
+      "delta_t_seconds": 3600,
+      "seed": 43,
+      "hardware": {
+        "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+        "arch": "x86_64",
+        "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+        "cpu_count_logical": 4,
+        "ram_total_gb": 15.64,
+        "device": "cpu",
+        "gpu": "none (CPU-only)",
+        "python": "3.12.16",
+        "torch": "2.8.0+cpu",
+        "lightgbm": "4.7.0"
+      },
+      "hyperparams": {
+        "epochs": 12,
+        "best_epoch": 11,
+        "hidden_dim": 64,
+        "num_layers": 2,
+        "fanouts": [
+          10,
+          5
+        ],
+        "batch_size": 1024,
+        "neg_ratio": 20,
+        "lr": 0.002,
+        "pos_weight": 0.5,
+        "seed": 43
+      },
+      "temporal_invariant_batches_verified": 12,
+      "test_metrics": {
+        "pr_auc": 0.4209783509307247,
+        "minority_f1": 0.488385269121813,
+        "recall_at_1pct_fpr": 0.7847769028871391,
+        "oracle_test_recall_at_1pct_fpr": 0.7454068241469817,
+        "actual_fpr_at_1pct_thresh": 0.014675073079596373,
+        "recall_at_05pct_fpr": 0.6771653543307087,
+        "oracle_test_recall_at_05pct_fpr": 0.657917760279965,
+        "actual_fpr_at_05pct_thresh": 0.006168755946189756
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "total": 71,
+          "detected": 70,
+          "recall": 0.9859154929577465
+        },
+        "FAN-OUT": {
+          "total": 74,
+          "detected": 73,
+          "recall": 0.9864864864864865
+        },
+        "CYCLE": {
+          "total": 65,
+          "detected": 64,
+          "recall": 0.9846153846153847
+        },
+        "SCATTER-GATHER": {
+          "total": 123,
+          "detected": 123,
+          "recall": 1.0
+        },
+        "GATHER-SCATTER": {
+          "total": 147,
+          "detected": 145,
+          "recall": 0.9863945578231292
+        },
+        "RANDOM": {
+          "total": 45,
+          "detected": 43,
+          "recall": 0.9555555555555556
+        },
+        "BIPARTITE": {
+          "total": 52,
+          "detected": 50,
+          "recall": 0.9615384615384616
+        },
+        "STACK": {
+          "total": 107,
+          "detected": 102,
+          "recall": 0.9532710280373832
+        },
+        "UNASSIGNED": {
+          "total": 459,
+          "detected": 227,
+          "recall": 0.49455337690631807
+        }
+      },
+      "systems": {
+        "train_seconds": 211.74,
+        "total_seconds": 390.64,
+        "single_event_latency_ms": {
+          "p50": 3.634,
+          "p95": 4.423,
+          "p99": 5.854
+        },
+        "peak_rss_mb": 5011.0
+      }
+    },
+    {
+      "slug": "m3_dt24h_eq12",
+      "model_name": "M3-MultiGNN-dt24h",
+      "model_type": "M3",
+      "delta_t_seconds": 86400,
+      "seed": 43,
+      "hardware": {
+        "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+        "arch": "x86_64",
+        "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+        "cpu_count_logical": 4,
+        "ram_total_gb": 15.64,
+        "device": "cpu",
+        "gpu": "none (CPU-only)",
+        "python": "3.12.16",
+        "torch": "2.8.0+cpu",
+        "lightgbm": "4.7.0"
+      },
+      "hyperparams": {
+        "epochs": 12,
+        "best_epoch": 9,
+        "hidden_dim": 64,
+        "num_layers": 2,
+        "fanouts": [
+          10,
+          5
+        ],
+        "batch_size": 1024,
+        "neg_ratio": 20,
+        "lr": 0.002,
+        "pos_weight": 0.5,
+        "seed": 43
+      },
+      "temporal_invariant_batches_verified": 12,
+      "test_metrics": {
+        "pr_auc": 0.3931046190699496,
+        "minority_f1": 0.48687089715536097,
+        "recall_at_1pct_fpr": 0.7585301837270341,
+        "oracle_test_recall_at_1pct_fpr": 0.7191601049868767,
+        "actual_fpr_at_1pct_thresh": 0.013822272393412239,
+        "recall_at_05pct_fpr": 0.6701662292213474,
+        "oracle_test_recall_at_05pct_fpr": 0.626421697287839,
+        "actual_fpr_at_05pct_thresh": 0.006591705650667206
+      },
+      "test_typology_recall_at_1pct_fpr": {
+        "FAN-IN": {
+          "total": 71,
+          "detected": 65,
+          "recall": 0.9154929577464789
+        },
+        "FAN-OUT": {
+          "total": 74,
+          "detected": 72,
+          "recall": 0.972972972972973
+        },
+        "CYCLE": {
+          "total": 65,
+          "detected": 59,
+          "recall": 0.9076923076923077
+        },
+        "SCATTER-GATHER": {
+          "total": 123,
+          "detected": 119,
+          "recall": 0.967479674796748
+        },
+        "GATHER-SCATTER": {
+          "total": 147,
+          "detected": 143,
+          "recall": 0.9727891156462585
+        },
+        "RANDOM": {
+          "total": 45,
+          "detected": 42,
+          "recall": 0.9333333333333333
+        },
+        "BIPARTITE": {
+          "total": 52,
+          "detected": 48,
+          "recall": 0.9230769230769231
+        },
+        "STACK": {
+          "total": 107,
+          "detected": 102,
+          "recall": 0.9532710280373832
+        },
+        "UNASSIGNED": {
+          "total": 459,
+          "detected": 217,
+          "recall": 0.47276688453159044
+        }
+      },
+      "systems": {
+        "train_seconds": 223.09,
+        "total_seconds": 394.61,
+        "single_event_latency_ms": {
+          "p50": 3.46,
+          "p95": 4.385,
+          "p99": 4.915
+        },
+        "peak_rss_mb": 5012.3
+      }
+    }
+  ],
+  "m4_frontiers_eq12": {
+    "dt0": {
+      "val_calibrated_alpha_m3": 0.35,
+      "M4_topk_1pct": {
+        "actual_escalation_rate": 0.013395,
+        "pr_auc": 0.5143057777347702,
+        "minority_f1": 0.5272727272727273,
+        "recall_at_1pct_fpr": 0.7349081364829396,
+        "actual_fpr_at_1pct_thresh": 0.015163091969378047
+      },
+      "M4_full_fusion_100pct": {
+        "actual_escalation_rate": 1.0,
+        "pr_auc": 0.5200020962414585,
+        "minority_f1": 0.5272727272727273,
+        "recall_at_1pct_fpr": 0.7751531058617673,
+        "actual_fpr_at_1pct_thresh": 0.013786780110519025
+      }
+    },
+    "dt1h": {
+      "val_calibrated_alpha_m3": 0.4,
+      "M4_topk_1pct": {
+        "actual_escalation_rate": 0.013395,
+        "pr_auc": 0.5235163959535571,
+        "minority_f1": 0.5265082266910421,
+        "recall_at_1pct_fpr": 0.7322834645669292,
+        "actual_fpr_at_1pct_thresh": 0.015165063762872114
+      },
+      "M4_full_fusion_100pct": {
+        "actual_escalation_rate": 1.0,
+        "pr_auc": 0.5308823990277549,
+        "minority_f1": 0.5265082266910421,
+        "recall_at_1pct_fpr": 0.7769028871391076,
+        "actual_fpr_at_1pct_thresh": 0.013468335461227146
+      }
+    },
+    "dt24h": {
+      "val_calibrated_alpha_m3": 0.4,
+      "M4_topk_1pct": {
+        "actual_escalation_rate": 0.013395,
+        "pr_auc": 0.5192682787743875,
+        "minority_f1": 0.5253623188405797,
+        "recall_at_1pct_fpr": 0.7340332458442694,
+        "actual_fpr_at_1pct_thresh": 0.014737184574659496
+      },
+      "M4_full_fusion_100pct": {
+        "actual_escalation_rate": 1.0,
+        "pr_auc": 0.5261831062931663,
+        "minority_f1": 0.5253623188405797,
+        "recall_at_1pct_fpr": 0.7769028871391076,
+        "actual_fpr_at_1pct_thresh": 0.012975387087710304
+      }
+    }
+  }
+}
