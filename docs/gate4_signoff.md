@@ -2,7 +2,7 @@
 
 **Project:** Latency-Aware AML Detection via Dual-Path Big Data Feature Engineering & Directed Multigraph GNNs  
 **Repository:** `med-builds/aml-dual-path`  
-**Status:** **Phase 4 Streaming Integration Complete on CPU** (Medium 32M GNN matrix ready for free Kaggle T4 execution via [`docs/kaggle_runbook.md`](kaggle_runbook.md))  
+**Status:** **Phase 4 Streaming Integration Complete on CPU** (Medium 32M GNN matrix executed on free Kaggle T4, 2026-12-28 — see [`docs/gate3_signoff.md`](gate3_signoff.md) §5)  
 **Machine-Readable Results:** [`reports/phase4/gate4_summary.json`](../reports/phase4/gate4_summary.json), [`reports/phase4/loadtest_results.json`](../reports/phase4/loadtest_results.json), [`reports/phase4/live_redpanda_results.json`](../reports/phase4/live_redpanda_results.json), & [`reports/phase4/concordance_7d_results.json`](../reports/phase4/concordance_7d_results.json)  
 **Test / Coverage / Lint Verification:** [`reports/quality/test_coverage_report.txt`](../reports/quality/test_coverage_report.txt)
 
@@ -86,8 +86,8 @@ Warming `Causal1HopStateStore` across the full 7-day pre-test window (`3,210,141
 ## 3. Code Quality & Remaining Complexity Hotspots
 
 - **Lint & Format:** `uv run ruff check .` and `uv run ruff format --check .` pass with 0 warnings/errors.
-- **Tests & Coverage:** All unit, invariant, serving, Kaggle-runner, equal-budget, and regression-pin tests pass (`reports/quality/test_coverage_report.txt`).
+- **Tests & Coverage:** 60 tests passed, 1 deselected, 94% coverage — all unit, invariant, serving, Kaggle-runner, equal-budget, and regression-pin tests pass (`reports/quality/test_coverage_report.txt`).
 - **Remaining Complexity Hotspots:**
   1. `src/aml_dual_path/models/m4_escalation.py` (~340 lines) and `src/aml_dual_path/models/gnn_trainer.py` (~380 lines): candidate for future splitting of training loop vs. evaluation/calibration if extended further.
   2. `src/aml_dual_path/models/m0_baseline.py` (47% test coverage): Phase 1 baseline script-oriented module; covered indirectly via Gate 1 artifacts rather than unit tests.
-  3. Online-vs-batch M1 state store (`Causal1HopStateStore`): Python `deque` per account handles `>2,400 tx/s` single-threaded on CPU; for >50k tx/s production scale, porting the sliding-window eviction to Redis/Flink or C++ bindings is the natural next step.
+  3. Online-vs-batch M1 state store (`Causal1HopStateStore`): Python `deque` per account handles `>2,400 tx/s` single-threaded on CPU; for >50k tx/s production scale, porting the sliding-window eviction to Redis/Flink or C++ bindings is the natural next step. Flink-vs-Spark choice is explicitly deferred future work: neither is implemented in the measured path, which is the Python state store plus Redpanda replay above.

@@ -1,9 +1,9 @@
-# Gate 3 Sign-Off Brief — Phase 3 Scaling, Low-Prevalence Robustness, M4 Escalation Frontiers & GPU Compute Gate
+# Gate 3 Sign-Off Brief — Phase 3 Scaling, Low-Prevalence Robustness, M4 Escalation Frontiers & Medium GNN Results
 
 **Project:** Latency-Aware AML Detection via Dual-Path Big Data Feature Engineering & Directed Multigraph GNNs  
 **Repository:** `med-builds/aml-dual-path`  
-**Status:** **CPU Phase 3 & Equal-Budget Verification Complete — Medium 32M GNNs Ready for Free Kaggle T4**  
-**Test Suite & Coverage Verification:** See [`reports/quality/test_coverage_report.txt`](../reports/quality/test_coverage_report.txt) (`ruff` clean, regression pins passing)  
+**Status:** **Phase 3 Complete — Medium 32M GNN Matrix Executed on Free Kaggle T4 (2026-12-28), Equal-Budget Multi-Seed + Bootstrap Verified**  
+**Test Suite & Coverage Verification:** 60 tests passed, 1 deselected, 94% coverage — see [`reports/quality/test_coverage_report.txt`](../reports/quality/test_coverage_report.txt) (`ruff` clean, regression pins passing)  
 **Machine-Readable Summary:** [`reports/phase3/gate3_summary.json`](../reports/phase3/gate3_summary.json) & [`reports/phase3_equal_budget/HI-Small/equal_budget_summary.json`](../reports/phase3_equal_budget/HI-Small/equal_budget_summary.json)
 
 ---
@@ -27,7 +27,7 @@ All CPU-feasible Phase 3 objectives are complete, verified by unit tests, and ba
 3. **Out-of-Core 32M-Edge Memmap CSR & Measured GPU Compute Gate:**
    - Built `build_multigraph_mmap_from_parquet_dir` (`O(E)` C++17 CSR + causal port numbering + DuckDB out-of-core node encoding) and verified it on **real 31.89M-edge `HI-Medium`** (`2,076,983` nodes, `31,891,251` edges, `169.9s` build, `7.24 GB` on disk, `1.25s` zero-copy mmap load, `9.0 GB` peak RSS).
    - Measured real CPU batch timing on 4 vCPUs: **54.9 min per single `M3` Medium config** (exceeds the 10-min command timeout by 5.5×) and **9.1 CPU-hours** across all 10 Medium GNN configs (`HI-Medium` + `LI-Medium` × `{M2, M3-dt0, M3-dt1h, M3-dt24h, M3-NoFormat-dt1h}`).
-   - Per supervision policy, **no paid GPU/cloud runtime was purchased or enabled**; turnkey GPU script [`scripts/run_phase3_gpu.py`](../scripts/run_phase3_gpu.py) is ready to run end-to-end on a 16–24 GB VRAM GPU (~1.5–2.5 GPU-hours).
+   - Per supervision policy, **no paid GPU/cloud runtime was purchased or enabled**. The Medium matrix was executed on a **free Kaggle T4** (Route A notebook, 2026-12-28, 3h41m execution; §6 below); results are in `reports/phase3/` (commit `e9107c6`).
 
 ---
 
@@ -252,18 +252,17 @@ Measured on `Intel(R) Xeon(R) CPU @ 2.00GHz` (4 vCPUs, 15.64 GB RAM, CPU-only) u
 | **Single `M3` Medium config on CPU** | **`54.9 min`** *(exceeds 10-min command timeout by 5.5×)* |
 | **All 10 Medium GNN configs (`HI-Medium` + `LI-Medium`) on CPU** | **`9.1 CPU-hours`** |
 
-### Exact GPU Requirement & Next-Step Options (No Paid Compute Enabled)
+### Medium GNN Matrix — Executed on Free Kaggle T4 (2026-12-28)
 
-- **Required Hardware for Full 32M GNN Matrix:** `1× NVIDIA T4 (16 GB VRAM)` or `L4 / A10G (24 GB VRAM)`, `32 GB` host RAM, `40 GB` disk.
-- **Estimated Wall-Clock on GPU:** **`1.5 – 2.5 GPU-hours`** total for all 10 Medium configs (`HI-Medium` + `LI-Medium` × `{M2, M3-dt0, M3-dt1h, M3-dt24h, M3-NoFormat-dt1h}`) + automatic `M4` frontiers.
-- **Turnkey Command Ready on `main`:**
-  ```bash
-  uv run python scripts/run_phase3_gpu.py \
-    --datasets HI-Medium LI-Medium \
-    --models M2 M3 --delta-ts 0 3600 86400 --include-no-format \
-    --device cuda --skip-existing
-  ```
+The 10 Medium GNN configs plus M4 frontiers ran on a free Kaggle T4 x2 (Route A notebook `aml-dual-path-medium-gnn-route-a`, Internet on, private; execution 3h41m, no paid compute). Sanitized splits and 1-hop features were rebuilt in-notebook from the public IBM AML dataset and audit-checked (HI-Medium 31,891,251 rows / 31,146 illicit; LI-Medium 31,250,113 / 15,270 — matching Gate 1). Verified test PR-AUC (seed 42, 12 epochs, neg_ratio 20; typology reconciled: HI test illicit 6,559, LI 3,013; JSON in `reports/phase3/`, commit `e9107c6`):
 
-**Decision Options for Muse / Mohammed:**
-- **Option A (GPU Execution):** Run `scripts/run_phase3_gpu.py` on a user-provided GPU environment (e.g., Google Colab Pro T4/L4, Kaggle GPU, or UIR lab GPU) and push the resulting `reports/phase3/{HI-Medium,LI-Medium}/*_results.json` & `m4_frontier_*.json` back to `main`.
-- **Option B (Proceed to Phase 4 Immediately on CPU):** Begin **Phase 4** right now on this CPU VM — building the Redpanda chronological replay producer, Fast-Path `M1` streaming scorer (`p95 < 10–15 ms`), `M4` escalation router, Deep-Path `M3` micro-batch worker (`HI-Small` trained checkpoints `m1_booster.txt` + `m3_dt1h.pt` are already on disk!), SAR queue & investigation viewer UI, Docker Compose stack, and end-to-end load test — while Option A runs asynchronously when a GPU is available.
+| Dataset | M1 (rebuild) | M2 | M3 Δt=0 | M3 Δt=1h | M3 Δt=24h | M3-NoFormat Δt=1h | M4 full fusion | M4 cascade nominal 1% |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| HI-Medium | 0.5484 | 0.4599 | 0.5557 | **0.5951** | 0.5825 | 0.5107 | **0.6348** (Δt=1h) | 0.6308 (0.83% actual, 74.3% capture) |
+| LI-Medium | 0.1692 | 0.0921 | 0.0982 | 0.1445 | 0.1430 | 0.1156 | **0.2137** (Δt=24h) | 0.2119 (0.79% actual, 51.1% capture) |
+
+Reading: M3 alone beats M1 on HI-Medium and stays behind M1 on LI-Medium in PR-AUC (calibrated recall higher: 0.5609 vs 0.5191); observation-delay gains saturate at Δt=1h on both Medium variants; UNASSIGNED remains >99% missed at the F1 point. Structural/hybrid gating was not measured on Medium (HI-Small only, §3). GPU VRAM peak was not reported by the Kaggle run.
+
+Equal-budget HI-Small verification (§4) stands as the seed-controlled contrast: multi-seed (42/43/44) M3 Δt=0 PR-AUC 0.3350 ± 0.0389 vs M2 0.3233 ± 0.0547 (sign seed-dependent), paired bootstrap CIs in `reports/phase3_equal_budget/HI-Small/equal_budget_bootstrap_ci.json` and `m4_eq12_bootstrap_ci.json` (M4 cascade nominal 1% Δt=1h − M1: +0.0555 [+0.0467, +0.0645]; cascade keeps 98.7% of full-fusion PR-AUC at 1.34% actual escalation). Nominal-vs-actual budget semantics: [`docs/budget_semantics.md`](budget_semantics.md).
+
+**Quality gate at final state:** 60 tests passed, 1 deselected, 94% coverage, `ruff` clean (`reports/quality/`).
