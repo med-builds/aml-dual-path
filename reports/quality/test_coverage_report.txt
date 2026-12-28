@@ -4,22 +4,23 @@ rootdir: /home/antigravity/aml-dual-path
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-7.1.0, platformdirs-4.16.0
-collected 57 items / 1 deselected / 56 selected
+collected 59 items / 1 deselected / 58 selected
 
-tests/test_equal_budget.py ..                                            [  3%]
-tests/test_gnn_trainer.py .                                              [  5%]
-tests/test_kaggle_rebuild.py .....                                       [ 14%]
-tests/test_kaggle_runner.py ...                                          [ 19%]
-tests/test_m0_parquet_runner.py .                                        [ 21%]
-tests/test_m1_fast_path.py .                                             [ 23%]
-tests/test_m4_escalation.py .                                            [ 25%]
-tests/test_metrics_and_m0.py ...                                         [ 30%]
-tests/test_multigraph_and_gnn.py .....                                   [ 39%]
-tests/test_patterns.py ...                                               [ 44%]
-tests/test_pipeline_naming.py ........                                   [ 58%]
-tests/test_regression_headline.py ...                                    [ 64%]
-tests/test_serving_phase4.py ........                                    [ 78%]
-tests/test_splits.py ...                                                 [ 83%]
+tests/test_bootstrap_ci.py ..                                            [  3%]
+tests/test_equal_budget.py ..                                            [  6%]
+tests/test_gnn_trainer.py .                                              [  8%]
+tests/test_kaggle_rebuild.py .....                                       [ 17%]
+tests/test_kaggle_runner.py ...                                          [ 22%]
+tests/test_m0_parquet_runner.py .                                        [ 24%]
+tests/test_m1_fast_path.py .                                             [ 25%]
+tests/test_m4_escalation.py .                                            [ 27%]
+tests/test_metrics_and_m0.py ...                                         [ 32%]
+tests/test_multigraph_and_gnn.py .....                                   [ 41%]
+tests/test_patterns.py ...                                               [ 46%]
+tests/test_pipeline_naming.py ........                                   [ 60%]
+tests/test_regression_headline.py ...                                    [ 65%]
+tests/test_serving_phase4.py ........                                    [ 79%]
+tests/test_splits.py ...                                                 [ 84%]
 tests/test_streaming_1hop.py ...                                         [ 89%]
 tests/test_tx_row_index.py ....                                          [ 96%]
 tests/test_utils.py ..                                                   [100%]
@@ -32,6 +33,7 @@ Name                                           Stmts   Miss  Cover   Missing
 ----------------------------------------------------------------------------
 src/aml_dual_path/data/patterns.py                79      9    89%   87, 131, 141, 151, 154, 198, 202, 209, 214
 src/aml_dual_path/data/splits.py                  99     13    87%   38, 50, 62, 66, 85, 88, 98, 100, 118, 122, 318, 320, 357
+src/aml_dual_path/eval/bootstrap.py               67      1    99%   37
 src/aml_dual_path/eval/equal_budget.py            54      1    98%   72
 src/aml_dual_path/eval/metrics.py                 70      4    94%   21, 36, 72, 148
 src/aml_dual_path/features/streaming_1hop.py      99      3    97%   81, 110-111
@@ -50,8 +52,8 @@ src/aml_dual_path/serving/state_store.py         151      6    96%   57, 84-85, 
 src/aml_dual_path/serving/transport.py            59      5    92%   51, 77-79, 104-106
 src/aml_dual_path/utils/provenance.py             40     12    70%   15-17, 27-29, 41-44, 51-52
 ----------------------------------------------------------------------------
-TOTAL                                           2221    142    94%
+TOTAL                                           2288    143    94%
 
 21 files skipped due to complete coverage.
 Coverage JSON written to file reports/quality/coverage.json
-====================== 56 passed, 1 deselected in 38.52s =======================
+====================== 58 passed, 1 deselected in 33.03s =======================

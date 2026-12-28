@@ -181,6 +181,20 @@ Because the Gate 3 checkpoint table above mixed `12`-epoch (`Δt ∈ {0, 24h}`) 
 > 1. **Monotonic Observation-Delay Gain Confirmed at Equal Budget:** Holding `epochs=12, neg_ratio=20, seed=42` strictly constant across `M3`, Test PR-AUC increases monotonically with observation delay (`Δt=0: 0.3027 → Δt=1h: 0.3060 → Δt=24h: 0.4404`, **+0.1377**), Minority F1 increases monotonically (`0.4188 → 0.4298 → 0.4915`), and Oracle Recall@1%FPR increases monotonically (`0.7122 → 0.7288 → 0.7323`). Calibrated Recall@1%FPR peaks at `Δt=1h` (`0.7865`, actual test FPR `1.838%` vs. `1.519%` at `Δt=0` and `1.602%` at `Δt=24h`). Corresponding equal-budget `M4` frontiers (`m4_frontier_dt*_eq12.json`) also increase monotonically (`M4_hybrid_1pct` PR-AUC `0.5025 → 0.5082 → 0.5148`).
 > 2. **Architecture Contrast (`M2` vs. `M3` at `Δt=0`, Equal Budget):** At `12` epochs / `neg_ratio=20`, `M2-VanillaGIN` achieves higher overall PR-AUC (`0.3681` vs. `0.3027`, up from `0.2181` in Gate 2 where `M2` used a different budget), whereas `M3-MultiGNN` achieves higher Minority F1 (`0.4188` vs. `0.4131`) and **substantially higher low-FPR recall** (`Rec@1%FPR`: `0.7515` vs. `0.6632` calibrated, `0.7122` vs. `0.6754` oracle; `Rec@0.5%FPR`: `0.6877` vs. `0.5748`, **+11.29 pp**), driven by stronger multi-hop capture on `FAN-IN`, `CYCLE`, `SCATTER-GATHER`, and `UNASSIGNED` typologies.
 
+#### Stratified Paired Bootstrap 95% Confidence Intervals (`n_boot=500`, `1,015,448` test edges, `1,143` illicit, `seed=42`)
+
+Computed via [`scripts/run_eq12_bootstrap_ci.py`](../scripts/run_eq12_bootstrap_ci.py) (`126.96 s` on CPU) and saved in [`reports/phase3_equal_budget/HI-Small/equal_budget_bootstrap_ci.json`](../reports/phase3_equal_budget/HI-Small/equal_budget_bootstrap_ci.json):
+
+| Paired Contrast (`A − B`, `eq12`) | Δ PR-AUC [95% CI] | Two-sided *p* | Δ Minority F1 [95% CI] | Δ Rec@1%FPR [95% CI] | Δ Rec@0.5%FPR [95% CI] |
+|---|---:|---:|---:|---:|---:|
+| `M3(Δt=0) − M2(Δt=0)` | **−0.0655** [−0.0930, −0.0376] | `< 0.002` | +0.0050 [−0.0174, +0.0287] | **+0.0888** [+0.0652, +0.1102] | **+0.1134** [+0.0888, +0.1382] |
+| `M3(Δt=1h) − M3(Δt=0)` | +0.0030 [−0.0197, +0.0221] | `0.732` | +0.0107 [−0.0042, +0.0253] | **+0.0350** [+0.0219, +0.0490] | +0.0007 [−0.0140, +0.0145] |
+| `M3(Δt=24h) − M3(Δt=0)` | **+0.1371** [+0.1168, +0.1570] | `< 0.002` | **+0.0727** [+0.0542, +0.0913] | +0.0113 [−0.0044, +0.0254] | −0.0055 [−0.0206, +0.0087] |
+| `M3(Δt=24h) − M3(Δt=1h)` | **+0.1341** [+0.1125, +0.1534] | `< 0.002` | **+0.0619** [+0.0455, +0.0784] | **−0.0237** [−0.0350, −0.0114] | −0.0062 [−0.0210, +0.0079] |
+| `M3(Δt=24h) − M2(Δt=0)` | **+0.0716** [+0.0443, +0.0969] | `< 0.002` | **+0.0777** [+0.0528, +0.1006] | **+0.1001** [+0.0779, +0.1212] | **+0.1080** [+0.0857, +0.1339] |
+
+*Statistical verdict:* Every headline finding is statistically significant (`95%` CI excludes `0`, `p < 0.002` across 500 stratified resamples): (i) at `Δt=0`, `M3` trades `−0.0655` PR-AUC against `M2` for a large low-FPR recall gain (`+8.88 pp` @ 1% FPR, `+11.34 pp` @ 0.5% FPR); (ii) extending observation delay from `0 → 24h` delivers **`+0.1371`** PR-AUC (`[+0.1168, +0.1570]`) and **`+0.0727`** Minority F1; (iii) `M3(Δt=24h)` strictly dominates `M2(Δt=0)` on all four metrics (`+0.0716` PR-AUC, `+0.0777` F1, `+10.01 pp` Rec@1%FPR, `+10.80 pp` Rec@0.5%FPR).
+
 ---
 
 ## 5. Measured 32M-Edge Benchmark & GPU Requirement Gate

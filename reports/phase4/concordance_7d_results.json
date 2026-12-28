@@ -1,0 +1,38 @@
+{
+  "dataset": "HI-Small",
+  "seed": 42,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "warmup_window_seconds": 604800,
+  "warmup_events": 3210141,
+  "warmup_seconds": 409.74,
+  "evaluated_test_events": 10000,
+  "spearman_rank_corr": 0.86659,
+  "pearson_corr": 0.809807,
+  "mae": 0.0007,
+  "p95_abs_diff": 0.00075,
+  "max_abs_diff": 0.78125,
+  "escalation_overlap_at_val_tau_1pct": {
+    "online_flagged": 191,
+    "batch_flagged": 92,
+    "intersection": 88,
+    "jaccard": 0.4513
+  },
+  "escalation_overlap_at_val_tau_5pct": {
+    "online_flagged": 811,
+    "batch_flagged": 640,
+    "intersection": 600,
+    "jaccard": 0.7051
+  },
+  "total_runtime_seconds": 419.0
+}

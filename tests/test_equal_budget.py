@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,9 @@ import pytest
 from aml_dual_path.data.patterns import NINE_LAUNDERING_BUCKETS
 from aml_dual_path.eval.equal_budget import (
     EXPECTED_HI_SMALL_TEST_ILLICIT,
+    RUN_SLUGS,
     build_equal_budget_summary,
+    build_multiseed_equal_budget_summary,
     reconcile_typology_buckets,
     render_equal_budget_markdown,
 )
@@ -39,6 +42,39 @@ def test_equal_budget_summary_invariants_and_monotonic_delay() -> None:
 
     md = render_equal_budget_markdown(summary)
     assert "M2-VanillaGIN" in md and "M3-MultiGNN-dt24h" in md
+
+
+def _write_fake_seed_dir(seed_dir: Path, seed: int, pr_offset: float, epochs: int = 12) -> None:
+    seed_dir.mkdir(parents=True, exist_ok=True)
+    for slug in RUN_SLUGS:
+        raw = json.loads((EQ_DIR / f"{slug}_results.json").read_text(encoding="utf-8"))
+        raw["seed"] = seed
+        raw["hyperparams"]["seed"] = seed
+        raw["hyperparams"]["epochs"] = epochs
+        raw["test_metrics"]["pr_auc"] = float(raw["test_metrics"]["pr_auc"]) + pr_offset
+        (seed_dir / f"{slug}_results.json").write_text(json.dumps(raw), encoding="utf-8")
+
+
+def test_build_multiseed_equal_budget_summary_aggregates_and_checks_invariants(
+    tmp_path: Path,
+) -> None:
+    d43 = tmp_path / "seed_43"
+    d44 = tmp_path / "seed_44"
+    _write_fake_seed_dir(d43, seed=43, pr_offset=0.01)
+    _write_fake_seed_dir(d44, seed=44, pr_offset=-0.01)
+
+    multi = build_multiseed_equal_budget_summary({42: EQ_DIR, 43: d43, 44: d44})
+    assert multi["equal_budget"] == {"epochs": 12, "neg_ratio": 20, "seeds": [42, 43, 44]}
+    assert multi["n_seeds"] == 3
+    assert len(multi["models"]) == 4
+    m2 = next(m for m in multi["models"] if m["slug"] == "m2_dt0_eq12")
+    assert len(m2["test_metrics"]["pr_auc"]["per_seed"]) == 3
+    assert m2["test_metrics"]["pr_auc"]["std"] == pytest.approx(0.01, abs=1e-4)
+
+    bad_dir = tmp_path / "seed_99"
+    _write_fake_seed_dir(bad_dir, seed=99, pr_offset=0.0, epochs=16)
+    with pytest.raises(ValueError, match="Multi-seed budget mismatch"):
+        build_multiseed_equal_budget_summary({42: EQ_DIR, 99: bad_dir})
 
 
 def test_reconcile_typology_buckets_rejects_missing_or_bad_total() -> None:

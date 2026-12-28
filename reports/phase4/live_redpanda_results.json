@@ -1,0 +1,67 @@
+{
+  "broker": "Redpanda v24.2.5 (Docker container aml-redpanda, localhost:19092)",
+  "topic": "aml.transactions.raw",
+  "num_partitions": 8,
+  "partition_distribution": [
+    332,
+    242,
+    221,
+    283,
+    212,
+    230,
+    255,
+    225
+  ],
+  "dataset": "HI-Small",
+  "seed": 42,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "warmup_events": 5000,
+  "replayed_events": 2000,
+  "produce_seconds": 0.6086,
+  "produce_throughput_tx_per_sec": 3285.99,
+  "consume_plus_dual_path_seconds": 1.3492,
+  "metrics": {
+    "events_processed": 2000,
+    "escalated_count": 111,
+    "escalation_rate": 0.0555,
+    "sar_cases_written": 25,
+    "wall_seconds": 0.9225,
+    "throughput_tx_per_sec": 2168.01,
+    "fast_path_latency_ms": {
+      "p50": 0.2313,
+      "p95": 0.636,
+      "p99": 0.7681,
+      "mean": 0.2851
+    },
+    "deep_path_latency_ms": {
+      "p50": 0.4976,
+      "p95": 0.4976,
+      "p99": 0.4976,
+      "mean": 0.4211
+    },
+    "illicit_total": 2,
+    "illicit_escalated": 1,
+    "illicit_escalation_capture": 0.5
+  },
+  "meets_50ms_p95_target": true,
+  "sar_queue_stats": {
+    "total_cases": 25,
+    "deep_path_enriched": 25,
+    "mean_fused_score": 0.013052,
+    "max_fused_score": 0.057077,
+    "by_reason": {
+      "topk_score": 25
+    }
+  }
+}

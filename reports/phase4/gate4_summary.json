@@ -331,5 +331,31 @@
       "pattern_bucket": "BENIGN"
     }
   ],
-  "total_runtime_seconds": 68.94
+  "total_runtime_seconds": 68.94,
+  "transport_scope_note": "The 4-policy 10,000-event sweep in this file executed over InMemoryPartitionedTransport (in_memory_partitioned_8p) and is NEVER labeled as live Redpanda. Real live Redpanda v24.2.5 broker replay over TCP localhost:19092 is reported separately in reports/phase4/live_redpanda_results.json.",
+  "companion_verifications": {
+    "live_redpanda_broker_replay": {
+      "report_path": "reports/phase4/live_redpanda_results.json",
+      "broker": "Redpanda v24.2.5 (Docker container aml-redpanda, localhost:19092)",
+      "replayed_events": 2000,
+      "produce_throughput_tx_per_sec": 3285.99,
+      "fast_path_p95_ms": 0.636,
+      "fast_path_p99_ms": 0.7681,
+      "deep_path_p95_ms": 0.4976,
+      "escalated_count": 111,
+      "sar_cases_written": 25,
+      "meets_50ms_p95_target": true
+    },
+    "full_7d_window_m1_concordance": {
+      "report_path": "reports/phase4/concordance_7d_results.json",
+      "warmup_events": 3210141,
+      "evaluated_test_events": 10000,
+      "spearman_rank_corr": 0.86659,
+      "pearson_corr": 0.809807,
+      "mae": 0.0007,
+      "p95_abs_diff": 0.00075,
+      "jaccard_at_val_tau_1pct": 0.4513,
+      "jaccard_at_val_tau_5pct": 0.7051
+    }
+  }
 }

@@ -144,3 +144,101 @@ def render_equal_budget_markdown(summary: dict) -> str:
         vals = " | ".join(f"{typ[b]['recall']:.2%}" for b in NINE_LAUNDERING_BUCKETS)
         lines.append(f"| `{m['model_name']}` | {vals} |")
     return "\n".join(lines)
+
+
+def _mean_std(values: list[float]) -> dict[str, float]:
+    n = len(values)
+    mean = sum(values) / n
+    var = sum((x - mean) ** 2 for x in values) / max(n - 1, 1)
+    return {
+        "mean": round(mean, 4),
+        "std": round(var**0.5, 4),
+        "min": round(min(values), 4),
+        "max": round(max(values), 4),
+        "per_seed": [round(x, 4) for x in values],
+    }
+
+
+def _aggregate_model_across_seeds(slug: str, per_seed_models: list[dict]) -> dict:
+    metric_keys = (
+        "pr_auc",
+        "minority_f1",
+        "recall_at_1pct_fpr",
+        "oracle_test_recall_at_1pct_fpr",
+        "actual_fpr_at_1pct_thresh",
+        "recall_at_05pct_fpr",
+        "oracle_test_recall_at_05pct_fpr",
+        "actual_fpr_at_05pct_thresh",
+    )
+    metrics_agg = {
+        k: _mean_std([float(m["test_metrics"][k]) for m in per_seed_models]) for k in metric_keys
+    }
+    typ_agg = {
+        b: _mean_std(
+            [float(m["test_typology_recall_at_1pct_fpr"][b]["recall"]) for m in per_seed_models]
+        )
+        for b in NINE_LAUNDERING_BUCKETS
+    }
+    first = per_seed_models[0]
+    return {
+        "slug": slug,
+        "model_name": first["model_name"],
+        "model_type": first["model_type"],
+        "delta_t_seconds": first["delta_t_seconds"],
+        "test_metrics": metrics_agg,
+        "test_typology_recall_at_1pct_fpr": typ_agg,
+        "train_seconds": _mean_std([float(m["systems"]["train_seconds"]) for m in per_seed_models]),
+    }
+
+
+def _aggregate_frontiers_across_seeds(seed_summaries: list[dict]) -> dict[str, dict]:
+    frontiers_out: dict[str, dict] = {}
+    for dt in ("dt0", "dt1h", "dt24h"):
+        if not all(dt in s.get("m4_frontiers_eq12", {}) for s in seed_summaries):
+            continue
+        dt_out: dict[str, dict] = {}
+        for pol in ("M4_topk_1pct", "M4_full_fusion_100pct"):
+            pol_rows = [s["m4_frontiers_eq12"][dt][pol] for s in seed_summaries]
+            dt_out[pol] = {
+                k: _mean_std([float(r[k]) for r in pol_rows])
+                for k in (
+                    "actual_escalation_rate",
+                    "pr_auc",
+                    "minority_f1",
+                    "recall_at_1pct_fpr",
+                    "actual_fpr_at_1pct_thresh",
+                )
+            }
+        frontiers_out[dt] = dt_out
+    return frontiers_out
+
+
+def build_multiseed_equal_budget_summary(seed_dirs: dict[int, Path]) -> dict:
+    """Aggregate equal-budget summaries across multiple seeds with strict budget invariants."""
+    ordered_seeds = sorted(seed_dirs)
+    seed_summaries = [build_equal_budget_summary(seed_dirs[s]) for s in ordered_seeds]
+    budgets = {
+        (int(s["equal_budget"]["epochs"]), int(s["equal_budget"]["neg_ratio"]))
+        for s in seed_summaries
+    }
+    if len(budgets) != 1:
+        raise ValueError(f"Multi-seed budget mismatch: {budgets}")
+    for expected_seed, summary in zip(ordered_seeds, seed_summaries, strict=True):
+        if int(summary["equal_budget"]["seed"]) != expected_seed:
+            raise ValueError(
+                f"Expected seed {expected_seed}, found {summary['equal_budget']['seed']}"
+            )
+    epochs, neg_ratio = next(iter(budgets))
+    by_slug: dict[str, list[dict]] = {slug: [] for slug in RUN_SLUGS}
+    for summary in seed_summaries:
+        for model in summary["models"]:
+            by_slug[model["slug"]].append(model)
+    return {
+        "dataset": "HI-Small",
+        "split_protocol": "strict chronological 60/20/20, no future edges beyond stated delta_t",
+        "equal_budget": {"epochs": epochs, "neg_ratio": neg_ratio, "seeds": ordered_seeds},
+        "n_seeds": len(ordered_seeds),
+        "test_illicit_reconciled": EXPECTED_HI_SMALL_TEST_ILLICIT,
+        "models": [_aggregate_model_across_seeds(slug, by_slug[slug]) for slug in RUN_SLUGS],
+        "m4_frontiers_eq12": _aggregate_frontiers_across_seeds(seed_summaries),
+    }

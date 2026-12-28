@@ -1823,7 +1823,10 @@
         "actual_val_rate": 0.20000059087278804,
         "actual_test_rate_recomputed": 0.2981403282098148
       }
-    }
+    },
+    "nominal_vs_equal_budget_distinction": "Two distinct concepts use the word 'budget' in Gate 3: (1) Nominal escalation budget (K in {1%, 5%, 10%, 20%}) is an INFERENCE-TIME routing target defined by freezing tau_K = quantile(M1_val_scores, 1 - K) on validation; because test is a later chronological period with a heavier high-score tail, realised test escalation rates (1.34%, 12.91%, 18.67%, 29.81%) exceed nominal K and are reported as headlines. (2) Equal training budget (eq12: epochs=12, neg_ratio=20, batch_size=1024, fanouts=(10,5)) is a TRAINING-TIME compute parity constraint held strictly identical across M2-VanillaGIN and M3-MultiGNN (dt in {0, 1h, 24h}) across seeds 42, 43, 44 so architecture and observation-delay comparisons are unconfounded.",
+    "bootstrap_ci_report": "reports/phase3_equal_budget/HI-Small/equal_budget_bootstrap_ci.json",
+    "multiseed_summary_report": "reports/phase3_equal_budget/HI-Small/equal_budget_multiseed_summary.json"
   },
   "equal_budget_hi_small": {
     "dataset": "HI-Small",
