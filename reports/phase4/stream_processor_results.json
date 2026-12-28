@@ -1,0 +1,61 @@
+{
+  "stream_processor": "PySpark 4.3.0 Structured Streaming (availableNow=True)",
+  "why_pyspark_over_pyflink": "VM runs Python 3.12 + OpenJDK 21; pyspark==4.3.0 installs in 2 packages with zero dependency downgrades and natively resolves spark-sql-kafka-0-10_2.13:4.3.0, whereas apache-flink forces a pyarrow downgrade (27.0 -> 23.0.1) and 30+ Beam/Pemja deps.",
+  "broker": "Redpanda v24.2.5 (localhost:19092)",
+  "input_topic": "aml.transactions.raw",
+  "sar_output_topic": "aml.sar.escalations",
+  "state_backend": "redis",
+  "redis_url": "redis://localhost:6379/0",
+  "dataset": "HI-Small",
+  "seed": 42,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "warmup_events": 1000,
+  "warmup_seconds": 1.7755,
+  "replayed_events": 2000,
+  "produce_seconds": 0.5746,
+  "produce_throughput_tx_per_sec": 3480.76,
+  "spark_metrics": {
+    "batches_processed": 1,
+    "events_processed": 2000,
+    "escalated_count": 89,
+    "escalation_rate": 0.0445,
+    "sar_cases_written": 89,
+    "escalations_published_to_kafka": 89,
+    "wall_seconds": 18.9931,
+    "throughput_tx_per_sec": 105.3,
+    "fast_path_latency_ms": {
+      "p50": 1.6835,
+      "p95": 2.4952,
+      "p99": 3.1108,
+      "mean": 1.8009
+    },
+    "shap_latency_ms_on_escalated": {
+      "p50": 7.8394,
+      "p95": 8.462,
+      "p99": 10.4152,
+      "mean": 7.92
+    },
+    "meets_50ms_p95_target": true
+  },
+  "sar_queue_stats": {
+    "total_cases": 89,
+    "deep_path_enriched": 0,
+    "mean_fused_score": 0.046235,
+    "max_fused_score": 0.49611,
+    "by_reason": {
+      "topk_score": 89
+    }
+  },
+  "scope_note": "Bounded end-to-end replay of 2,000 chronological HI-Small test transactions through live Redpanda v24.2.5 -> PySpark 4.3.0 Structured Streaming -> redis 1-hop state + M1 LightGBM + TreeSHAP (on escalated cases) -> SQLite SAR + Redpanda aml.sar.escalations."
+}

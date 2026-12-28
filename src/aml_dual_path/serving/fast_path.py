@@ -15,7 +15,7 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 
-from aml_dual_path.serving.contracts import TransactionEvent
+from aml_dual_path.serving.contracts import FeatureStateStore, TransactionEvent
 from aml_dual_path.serving.state_store import Causal1HopStateStore
 
 
@@ -52,33 +52,51 @@ class M1FastPathScorer:
         booster_path: Path,
         meta_path: Path,
         num_threads: int = 1,
+        state_store: FeatureStateStore | None = None,
     ) -> None:
         self.meta = load_m1_metadata(meta_path)
         self._booster = lgb.Booster(model_file=str(booster_path))
         self._num_threads = num_threads
-        self.state = Causal1HopStateStore(self.meta.features, self.meta.cat_maps)
+        self.state: FeatureStateStore = (
+            state_store
+            if state_store is not None
+            else Causal1HopStateStore(self.meta.features, self.meta.cat_maps)
+        )
+
+    @property
+    def booster(self) -> lgb.Booster:
+        """Underlying trained LightGBM Booster (used by TreeSHAP explainers)."""
+        return self._booster
 
     def warmup_event(self, event: TransactionEvent) -> None:
         """Advance causal 1-hop state with a historical event without running inference."""
         self.state.extract_and_update(event)
+
+    def score_event_with_vector(
+        self, event: TransactionEvent
+    ) -> tuple[float, dict[str, float], np.ndarray, float, float]:
+        """Extract causal vector, score with M1, and return vector alongside timings."""
+        t0 = time.perf_counter()
+        vec, struct = self.state.extract_and_update(event)
+        vec_arr = np.asarray(vec, dtype=np.float32)
+        t1 = time.perf_counter()
+        score = float(
+            self._booster.predict(
+                vec_arr.reshape(1, -1),
+                num_iteration=self.meta.best_iteration,
+                num_threads=self._num_threads,
+            )[0]
+        )
+        t2 = time.perf_counter()
+        return score, struct, vec_arr, (t1 - t0) * 1000.0, (t2 - t1) * 1000.0
 
     def score_event(self, event: TransactionEvent) -> tuple[float, dict[str, float], float, float]:
         """Compute causal 61-feature vector and M1 probability for one event.
 
         Returns ``(m1_score, structural_features, feature_ms, inference_ms)``.
         """
-        t0 = time.perf_counter()
-        vec, struct = self.state.extract_and_update(event)
-        t1 = time.perf_counter()
-        score = float(
-            self._booster.predict(
-                vec.reshape(1, -1),
-                num_iteration=self.meta.best_iteration,
-                num_threads=self._num_threads,
-            )[0]
-        )
-        t2 = time.perf_counter()
-        return score, struct, (t1 - t0) * 1000.0, (t2 - t1) * 1000.0
+        score, struct, _, feat_ms, inf_ms = self.score_event_with_vector(event)
+        return score, struct, feat_ms, inf_ms
 
     def score_feature_matrix(self, matrix: np.ndarray) -> np.ndarray:
         """Vectorized batch scoring helper for parity checks and micro-batch benchmarks."""

@@ -1,0 +1,152 @@
+{
+  "dataset": "HI-Small",
+  "explainer": "shap.TreeExplainer (exact TreeSHAP on M1 LightGBM booster)",
+  "seed": 42,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "warmup_events": 5000,
+  "evaluated_events": 1000,
+  "top_k": 5,
+  "latency_without_shap_ms": {
+    "p50": 0.2687,
+    "p95": 0.4073,
+    "p99": 0.7721,
+    "mean": 0.2941
+  },
+  "latency_shap_only_ms": {
+    "p50": 7.6485,
+    "p95": 8.4609,
+    "p99": 10.048,
+    "mean": 7.7348
+  },
+  "latency_with_shap_ms": {
+    "p50": 7.9225,
+    "p95": 8.7653,
+    "p99": 10.3293,
+    "mean": 8.0288
+  },
+  "p95_overhead_ms": 8.358,
+  "p95_overhead_ratio": 21.52,
+  "meets_50ms_p95_with_shap": true,
+  "additivity_max_abs_error": 0.0,
+  "additivity_all_below_1e4": true,
+  "sample_escalated_explanations": [
+    {
+      "tx_id": 4061797,
+      "m1_score": 0.005328,
+      "pattern_bucket": "BENIGN",
+      "base_value": -11.273582,
+      "raw_margin": -5.229417,
+      "additivity_error": 0.0,
+      "top_features": [
+        {
+          "feature": "sender_out_uniq_dst_24h",
+          "value": 194.0,
+          "shap_value": 1.16605
+        },
+        {
+          "feature": "pair_tx_cnt_7d",
+          "value": 0.0,
+          "shap_value": 0.936474
+        },
+        {
+          "feature": "sender_out_tx_cnt_1h",
+          "value": 235.0,
+          "shap_value": 0.808387
+        },
+        {
+          "feature": "sender_out_uniq_dst_1h",
+          "value": 194.0,
+          "shap_value": 0.611011
+        },
+        {
+          "feature": "sender_out_uniq_dst_7d",
+          "value": 194.0,
+          "shap_value": 0.475797
+        }
+      ]
+    },
+    {
+      "tx_id": 4061803,
+      "m1_score": 0.005955,
+      "pattern_bucket": "BENIGN",
+      "base_value": -11.273582,
+      "raw_margin": -5.117626,
+      "additivity_error": 0.0,
+      "top_features": [
+        {
+          "feature": "sender_out_uniq_dst_24h",
+          "value": 98.0,
+          "shap_value": 1.087973
+        },
+        {
+          "feature": "pair_tx_cnt_7d",
+          "value": 0.0,
+          "shap_value": 0.990465
+        },
+        {
+          "feature": "sender_out_tx_cnt_1h",
+          "value": 112.0,
+          "shap_value": 0.882126
+        },
+        {
+          "feature": "sender_out_uniq_dst_1h",
+          "value": 98.0,
+          "shap_value": 0.63508
+        },
+        {
+          "feature": "day_of_week",
+          "value": 3.0,
+          "shap_value": 0.298608
+        }
+      ]
+    },
+    {
+      "tx_id": 4061805,
+      "m1_score": 0.00549,
+      "pattern_bucket": "BENIGN",
+      "base_value": -11.273582,
+      "raw_margin": -5.199333,
+      "additivity_error": 0.0,
+      "top_features": [
+        {
+          "feature": "sender_out_uniq_dst_24h",
+          "value": 99.0,
+          "shap_value": 1.113476
+        },
+        {
+          "feature": "pair_tx_cnt_7d",
+          "value": 0.0,
+          "shap_value": 1.008821
+        },
+        {
+          "feature": "sender_out_tx_cnt_1h",
+          "value": 114.0,
+          "shap_value": 0.860683
+        },
+        {
+          "feature": "sender_out_uniq_dst_1h",
+          "value": 99.0,
+          "shap_value": 0.61868
+        },
+        {
+          "feature": "day_of_week",
+          "value": 3.0,
+          "shap_value": 0.294668
+        }
+      ]
+    }
+  ],
+  "runtime_seconds": 14.25,
+  "scope_note": "Measured single-threaded on CPU for 1,000 chronological HI-Small test events (after 5,000-event validation warmup). Production recommendation: compute TreeSHAP on escalated/alerted transactions (~1.34-5.55% of traffic) or asynchronously in SAR enrichment, though even 100% inline SHAP stays well below the 50 ms p95 budget."
+}

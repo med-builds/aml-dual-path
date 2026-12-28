@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS sar_cases (
     fused_score REAL NOT NULL,
     escalation_reason TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'OPEN',
-    pattern_bucket TEXT
+    pattern_bucket TEXT,
+    shap_json TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_sar_fused_score ON sar_cases(fused_score DESC);
 """
@@ -39,24 +40,31 @@ class SqliteSarStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         self._conn.executescript(_CREATE_TABLE_SQL)
+        cols = {row[1] for row in self._conn.execute("PRAGMA table_info(sar_cases)").fetchall()}
+        if "shap_json" not in cols:
+            self._conn.execute("ALTER TABLE sar_cases ADD COLUMN shap_json TEXT")
         self._conn.commit()
 
     def close(self) -> None:
         self._conn.close()
 
     def upsert(self, case: SarCase) -> None:
+        shap_payload = (
+            json.dumps(case.shap_top_features) if case.shap_top_features is not None else None
+        )
         self._conn.execute(
             """
             INSERT INTO sar_cases (
                 tx_id, timestamp_epoch, from_account, to_account, amount_paid,
                 payment_format, m1_score, m3_score, fused_score, escalation_reason,
-                status, pattern_bucket
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                status, pattern_bucket, shap_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(tx_id) DO UPDATE SET
                 m3_score=excluded.m3_score,
                 fused_score=excluded.fused_score,
                 escalation_reason=excluded.escalation_reason,
-                status=excluded.status
+                status=excluded.status,
+                shap_json=COALESCE(excluded.shap_json, sar_cases.shap_json)
             """,
             (
                 case.tx_id,
@@ -71,6 +79,7 @@ class SqliteSarStore:
                 case.escalation_reason,
                 case.status,
                 case.pattern_bucket,
+                shap_payload,
             ),
         )
         self._conn.commit()
@@ -80,7 +89,7 @@ class SqliteSarStore:
             """
             SELECT tx_id, timestamp_epoch, from_account, to_account, amount_paid,
                    payment_format, m1_score, m3_score, fused_score, escalation_reason,
-                   status, pattern_bucket
+                   status, pattern_bucket, shap_json
             FROM sar_cases
             WHERE fused_score >= ?
             ORDER BY fused_score DESC
@@ -88,7 +97,9 @@ class SqliteSarStore:
             """,
             (min_score, limit),
         ).fetchall()
-        return [SarCase(*r) for r in rows]
+        return [
+            SarCase(*r[:12], shap_top_features=json.loads(r[12]) if r[12] else None) for r in rows
+        ]
 
     def stats(self) -> dict[str, object]:
         row = self._conn.execute(

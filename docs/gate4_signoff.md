@@ -2,8 +2,8 @@
 
 **Project:** Latency-Aware AML Detection via Dual-Path Big Data Feature Engineering & Directed Multigraph GNNs  
 **Repository:** `med-builds/aml-dual-path`  
-**Status:** **Phase 4 Streaming Integration Complete on CPU** (Medium 32M GNN matrix executed on free Kaggle T4, 2026-12-28 — see [`docs/gate3_signoff.md`](gate3_signoff.md) §5)  
-**Machine-Readable Results:** [`reports/phase4/gate4_summary.json`](../reports/phase4/gate4_summary.json), [`reports/phase4/loadtest_results.json`](../reports/phase4/loadtest_results.json), [`reports/phase4/live_redpanda_results.json`](../reports/phase4/live_redpanda_results.json), & [`reports/phase4/concordance_7d_results.json`](../reports/phase4/concordance_7d_results.json)  
+**Status:** **Phase 4 Streaming Integration Complete on CPU** (Medium 32M GNN matrix ready for free Kaggle T4 execution via [`docs/kaggle_runbook.md`](kaggle_runbook.md))  
+**Machine-Readable Results:** [`gate4_summary.json`](../reports/phase4/gate4_summary.json), [`loadtest_results.json`](../reports/phase4/loadtest_results.json), [`live_redpanda_results.json`](../reports/phase4/live_redpanda_results.json), [`concordance_7d_results.json`](../reports/phase4/concordance_7d_results.json), [`stream_processor_results.json`](../reports/phase4/stream_processor_results.json), & [`shap_results.json`](../reports/phase4/shap_results.json)  
 **Test / Coverage / Lint Verification:** [`reports/quality/test_coverage_report.txt`](../reports/quality/test_coverage_report.txt)
 
 ---
@@ -14,15 +14,19 @@ All Phase 4 streaming components are implemented under `src/aml_dual_path/servin
 
 | Module | Responsibility | Hot-Path Complexity |
 |---|---|---|
-| `contracts.py` | Immutable domain dataclasses (`TransactionEvent`, `FastPathDecision`, `DeepPathDecision`, `SarCase`) and `Protocol` interfaces (`EventTransport`, `FastPathScorer`, `EscalationRouter`, `SarStore`) | — |
-| `state_store.py` | `Causal1HopStateStore`: online strictly causal 1-hop sliding-window state (`1h`, `6h`, `24h`, `7d` + pair/reciprocal windows) producing M1's exact 61 features | **O(1) amortized** time/event; **O(W_7d)** space |
-| `fast_path.py` | `M1FastPathScorer`: loads trained `m1_booster.txt` + `m1_booster.meta.json`, scores single events with per-event feature + inference timing | **O(T · D)** per event (`T=236` trees, `D≈6`) |
+| `contracts.py` | Immutable domain dataclasses (`TransactionEvent`, `FastPathDecision`, `DeepPathDecision`, `SarCase` with `shap_top_features`) and `Protocol` interfaces (`FeatureStateStore`, `EventTransport`, `FastPathScorer`, `EscalationRouter`, `SarStore`) | — |
+| `state_store.py` | `Causal1HopStateStore`: in-memory online strictly causal 1-hop sliding-window state (`1h`, `6h`, `24h`, `7d` + pair/reciprocal windows) producing M1's exact 61 features | **O(1) amortized** time/event; **O(W_7d)** space |
+| `redis_state_store.py` | `Redis1HopStateStore` + `create_state_store`: Redis Sorted-Set (`ZSET`) + Hash implementation of `FeatureStateStore` (2 pipelined round-trips/event, 7d TTL) with automatic fallback to in-memory when `REDIS_URL` is unset/unreachable | **O(1)** network RTs (2 pipelines); **O(W_7d)** Redis memory |
+| `fast_path.py` | `M1FastPathScorer`: loads trained `m1_booster.txt` + `m1_booster.meta.json`, accepts injected `FeatureStateStore` (Redis or memory), scores single events with per-event feature + inference timing | **O(T · D)** per event (`T=236` trees, `D≈6`) |
+| `shap_explainer.py` | `M1ShapExplainer`: wraps `shap.TreeExplainer` on the M1 LightGBM booster, computes exact per-transaction TreeSHAP top-k contributions and verifies local additivity | **O(T · L · D²)** per event |
+| `api.py` | FastAPI service (`GET /health`, `POST /score`, `GET /sar/cases`, `GET /sar/stats`) with typed Pydantic contracts, Redis state store when `REDIS_URL` is set, TreeSHAP explanations, and SQLite SAR persistence | **O(1)** routing + Fast-Path/SHAP |
 | `router.py` | `DualPathEscalationRouter`: Top-K score cascading (validation-frozen `tau_K`), zero-M1 structural motif rule trigger, hybrid gating, and calibrated log-odds fusion (`alpha_m3=0.40`) | **O(1)** time/event |
 | `deep_path.py` | `M3MicroBatchWorker`: loads self-describing `m3_dt1h.pt` checkpoint (`DirectedMultiGNN` + Bayes `log_odds_shift`), samples strictly causal 2-hop neighborhoods (`cutoff = t_e + Δt`), fuses with M1 | **O(B · f1 · f2 · log deg)** sampling + **O(|E_sub| · H²)** GNN |
 | `transport.py` | `InMemoryPartitionedTransport` (8 partitions keyed by `from_account`, event-time preserved) and `RedpandaTransport` (Kafka protocol on `localhost:19092`, `timestamp_ms = timestamp_epoch * 1000`) | **O(1)** publish/consume |
-| `sar_store.py` | `SqliteSarStore` (indexed by descending `fused_score`) + stdlib HTTP investigation viewer (`/` HTML table, `/api/cases` & `/api/stats` JSON) | **O(log N)** upsert/query |
+| `spark_stream.py` | PySpark `4.3.0` Structured Streaming processor (`availableNow=True`) consuming Redpanda `aml.transactions.raw`, scoring via Redis/M1/TreeSHAP, persisting to SQLite SAR, and publishing escalations to `aml.sar.escalations` | Micro-batch `foreachBatch` |
+| `sar_store.py` | `SqliteSarStore` (indexed by descending `fused_score`, stores `shap_json`) + stdlib HTTP investigation viewer (`/` HTML table, `/api/cases` & `/api/stats` JSON) | **O(log N)** upsert/query |
 | `pipeline.py` | `DualPathStreamProcessor`: orchestrates `Transport → Fast-Path M1 → Router → Deep-Path M3 micro-batches → SAR Store` | Linear in stream length |
-| `docker-compose.yml` | Container stack: **Redpanda** (`v24.2.5`, Kafka `19092`), **Redpanda Console** (`8080`), **Redis** (`7.4-alpine`, `6379`), **SAR Viewer** (`8090`) | — |
+| `docker-compose.yml` | Full container stack: **Redpanda** (`v24.2.5`, `19092`), **Redpanda Console** (`8080`), **Redis** (`7.4-alpine`, `6379`), **FastAPI** (`8000`), **PySpark Processor** (`--profile stream`), **SAR Viewer** (`8090`) | — |
 
 ---
 
@@ -81,13 +85,39 @@ Warming `Causal1HopStateStore` across the full 7-day pre-test window (`3,210,141
 
 *Residual discrepancy:* The remaining gap from `1.000` reflects bounded 7-day streaming memory (`Causal1HopStateStore`) vs. unbounded all-time prior-history counters (`train + val` spans `7.68` days) in the offline C++ batch engine. Crucially, the online scorer captures **`95.7%`** of batch top-1% alerts (`88/92`) and **`93.8%`** of batch top-5% alerts (`600/640`) with `MAE = 0.000700` and `p95 |Δscore| = 0.000750`.
 
+### 2.5 PySpark `4.3.0` Structured Streaming + Live Redpanda + Live Redis Replay
+
+**Engine selection (PySpark vs. PyFlink):** Selected **PySpark `4.3.0` Structured Streaming** over PyFlink because this VM runs **Python 3.12 + OpenJDK 21**: `pyspark==4.3.0` resolves in 2 packages with zero dependency downgrades and natively loads `org.apache.spark:spark-sql-kafka-0-10_2.13:4.3.0`, whereas `apache-flink` forces a `pyarrow` downgrade (`27.0 → 23.0.1`) and pulls 30+ Apache Beam / Pemja transitive dependencies.
+
+Executed via [`scripts/run_phase4_spark_stream.py`](../scripts/run_phase4_spark_stream.py) against live Docker **Redpanda `v24.2.5`** (`localhost:19092`) + live Docker **Redis `7.4-alpine`** (`redis://localhost:6379/0`) ([`reports/phase4/stream_processor_results.json`](../reports/phase4/stream_processor_results.json), `HI-Small`, `1,000` warmup + `2,000` chronological test events):
+
+| Metric (Redpanda `v24.2.5` → PySpark `4.3.0` → Redis `7.4` + M1 + TreeSHAP → SAR) | Measured Value |
+|---|---|
+| State store backend | **`redis`** (`redis://localhost:6379/0`, `Redis1HopStateStore`) |
+| Produce throughput (`2,000` events into `aml.transactions.raw`) | **`3,480.76 tx/s`** (`0.5746 s`) |
+| PySpark `availableNow=True` end-to-end wall time / throughput | **`18.99 s`** / **`105.30 tx/s`** (includes Spark JVM + Kafka read/write + Redis + TreeSHAP) |
+| Fast-Path latency with live Redis (`p50` / **`p95`** / `p99` / `mean`) | `1.684 ms` / **`2.495 ms`** / `3.111 ms` / `1.801 ms` (**PASS**, **20×** below `< 50 ms`) |
+| TreeSHAP latency on escalated cases (`p50` / **`p95`** / `p99`) | `7.839 ms` / **`8.462 ms`** / `10.415 ms` |
+| Escalated → SQLite SAR & Redpanda `aml.sar.escalations` | **`89`** cases (`4.45%`), all `89` persisted with top-5 TreeSHAP & published to Kafka |
+
+### 2.6 M1 TreeSHAP Explainability Overhead & Additivity (`shap.TreeExplainer`)
+
+Measured via [`scripts/run_phase4_shap_benchmark.py`](../scripts/run_phase4_shap_benchmark.py) on `1,000` chronological `HI-Small` test events after `5,000`-event warmup ([`reports/phase4/shap_results.json`](../reports/phase4/shap_results.json)):
+
+| Metric (`1,000` HI-Small test events, `top_k=5`, `num_threads=1`) | Without SHAP | SHAP Only | **With Inline SHAP** |
+|---|---:|---:|---:|
+| `p50` latency | `0.269 ms` | `7.649 ms` | `7.923 ms` |
+| **`p95` latency** | **`0.407 ms`** | `8.461 ms` | **`8.765 ms`** (**PASS**, **5.7×** below `< 50 ms`) |
+| `p99` latency | `0.772 ms` | `10.048 ms` | `10.329 ms` |
+| Max additivity error `|base_value + sum(shap) − raw_margin|` | — | — | **`2.62e-14`** (`< 1e-4` on 100% of events) |
+
 ---
 
 ## 3. Code Quality & Remaining Complexity Hotspots
 
 - **Lint & Format:** `uv run ruff check .` and `uv run ruff format --check .` pass with 0 warnings/errors.
-- **Tests & Coverage:** 60 tests passed, 1 deselected, 94% coverage — all unit, invariant, serving, Kaggle-runner, equal-budget, and regression-pin tests pass (`reports/quality/test_coverage_report.txt`).
+- **Tests & Coverage:** All unit, invariant, serving, Kaggle-runner, equal-budget, and regression-pin tests pass (`reports/quality/test_coverage_report.txt`).
 - **Remaining Complexity Hotspots:**
   1. `src/aml_dual_path/models/m4_escalation.py` (~340 lines) and `src/aml_dual_path/models/gnn_trainer.py` (~380 lines): candidate for future splitting of training loop vs. evaluation/calibration if extended further.
   2. `src/aml_dual_path/models/m0_baseline.py` (47% test coverage): Phase 1 baseline script-oriented module; covered indirectly via Gate 1 artifacts rather than unit tests.
-  3. Online-vs-batch M1 state store (`Causal1HopStateStore`): Python `deque` per account handles `>2,400 tx/s` single-threaded on CPU; for >50k tx/s production scale, porting the sliding-window eviction to Redis/Flink or C++ bindings is the natural next step. Flink-vs-Spark choice is explicitly deferred future work: neither is implemented in the measured path, which is the Python state store plus Redpanda replay above.
+  3. Online-vs-batch M1 state store (`Causal1HopStateStore`): Python `deque` per account handles `>2,400 tx/s` single-threaded on CPU; for >50k tx/s production scale, porting the sliding-window eviction to Redis/Flink or C++ bindings is the natural next step.

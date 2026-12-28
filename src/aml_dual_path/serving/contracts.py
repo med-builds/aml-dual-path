@@ -71,6 +71,18 @@ class SarCase:
     escalation_reason: str
     status: str = "OPEN"
     pattern_bucket: str | None = None
+    shap_top_features: list[dict[str, float | str]] | None = None
+
+
+class FeatureStateStore(Protocol):
+    """Causal 1-hop sliding-window feature state boundary (in-memory or Redis-backed)."""
+
+    @property
+    def events_seen(self) -> int:
+        """Total events committed into state so far."""
+
+    def extract_and_update(self, event: TransactionEvent) -> tuple[object, dict[str, float]]:
+        """Extract strictly causal feature vector and structural dict, then commit ``event``."""
 
 
 class EventTransport(Protocol):

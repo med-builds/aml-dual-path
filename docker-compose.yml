@@ -50,6 +50,57 @@ services:
       timeout: 3s
       retries: 5
 
+  fastapi:
+    image: python:3.12-slim
+    container_name: aml-fastapi
+    working_dir: /app
+    volumes:
+      - .:/app
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      PYTHONPATH: /app/src
+      REDIS_URL: redis://redis:6379/0
+      AML_MODEL_DIR: /app/data/processed/HI-Small/models
+      AML_SAR_DB_PATH: /app/reports/phase4/sar_queue_api.sqlite
+    command:
+      - /app/.venv/bin/uvicorn
+      - aml_dual_path.serving.api:create_default_app
+      - --factory
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+    ports:
+      - "8000:8000"
+
+  spark-processor:
+    image: python:3.12-slim
+    container_name: aml-spark-processor
+    working_dir: /app
+    volumes:
+      - .:/app
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      PYTHONPATH: /app/src
+      REDIS_URL: redis://redis:6379/0
+    command:
+      - /app/.venv/bin/python
+      - scripts/run_phase4_spark_stream.py
+      - --bootstrap-servers
+      - redpanda:9092
+      - --redis-url
+      - redis://redis:6379/0
+      - --replay-events
+      - "2000"
+    profiles:
+      - stream
+
   sar-viewer:
     image: python:3.12-slim
     container_name: aml-sar-viewer
@@ -61,6 +112,6 @@ services:
     command:
       - python3
       - -c
-      - "from aml_dual_path.serving.sar_store import SqliteSarStore, build_sar_http_server; srv = build_sar_http_server(SqliteSarStore('/app/reports/phase4/sar_queue.sqlite'), host='0.0.0.0', port=8090); srv.serve_forever()"
+      - "from aml_dual_path.serving.sar_store import SqliteSarStore, build_sar_http_server; srv = build_sar_http_server(SqliteSarStore('/app/reports/phase4/sar_queue_api.sqlite'), host='0.0.0.0', port=8090); srv.serve_forever()"
     ports:
       - "8090:8090"
