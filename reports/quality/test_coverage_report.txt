@@ -1,6 +1,55 @@
-.............................                                            [100%]
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/antigravity/aml-dual-path
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-7.1.0, platformdirs-4.16.0
+collected 52 items / 1 deselected / 51 selected
+
+tests/test_equal_budget.py ..                                            [  3%]
+tests/test_gnn_trainer.py .                                              [  5%]
+tests/test_kaggle_runner.py ...                                          [ 11%]
+tests/test_m0_parquet_runner.py .                                        [ 13%]
+tests/test_m1_fast_path.py .                                             [ 15%]
+tests/test_m4_escalation.py .                                            [ 17%]
+tests/test_metrics_and_m0.py ...                                         [ 23%]
+tests/test_multigraph_and_gnn.py .....                                   [ 33%]
+tests/test_patterns.py ...                                               [ 39%]
+tests/test_pipeline_naming.py ........                                   [ 54%]
+tests/test_regression_headline.py ...                                    [ 60%]
+tests/test_serving_phase4.py ........                                    [ 76%]
+tests/test_splits.py ...                                                 [ 82%]
+tests/test_streaming_1hop.py ...                                         [ 88%]
+tests/test_tx_row_index.py ....                                          [ 96%]
+tests/test_utils.py ..                                                   [100%]
+
+- generated xml file: /home/antigravity/aml-dual-path/reports/quality/junit.xml -
 ================================ tests coverage ================================
 _______________ coverage: platform linux, python 3.12.16-final-0 _______________
 
+Name                                           Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------------
+src/aml_dual_path/data/patterns.py                79      9    89%   87, 131, 141, 151, 154, 198, 202, 209, 214
+src/aml_dual_path/data/splits.py                  99     13    87%   38, 50, 62, 66, 85, 88, 98, 100, 118, 122, 318, 320, 357
+src/aml_dual_path/eval/equal_budget.py            54      1    98%   72
+src/aml_dual_path/eval/metrics.py                 70      4    94%   21, 36, 72, 148
+src/aml_dual_path/features/streaming_1hop.py      99      3    97%   81, 110-111
+src/aml_dual_path/graph/mmap_store.py            149      1    99%   72
+src/aml_dual_path/graph/ports.py                  24      2    92%   24-25
+src/aml_dual_path/graph/sampler.py                64      1    98%   41
+src/aml_dual_path/models/gnn_trainer.py          162      6    96%   71, 155, 184, 215-216, 267
+src/aml_dual_path/models/lightgbm_common.py       63      2    97%   191-192
+src/aml_dual_path/models/m1_fast_path.py         146     12    92%   104, 135, 171, 183, 250, 296-297, 299-303
+src/aml_dual_path/pipeline/gnn_experiment.py      70      3    96%   136, 140-141
+src/aml_dual_path/pipeline/phase3_suite.py        84      8    90%   75-78, 138-140, 144, 148
+src/aml_dual_path/serving/pipeline.py             89      2    98%   41, 81
+src/aml_dual_path/serving/router.py               44      6    86%   45, 47, 60, 72, 77, 80
+src/aml_dual_path/serving/state_store.py         151      6    96%   57, 84-85, 87, 118, 130
+src/aml_dual_path/serving/transport.py            59      5    92%   51, 77-79, 104-106
+src/aml_dual_path/utils/provenance.py             40     12    70%   15-17, 27-29, 41-44, 51-52
+----------------------------------------------------------------------------
+TOTAL                                           2129     96    95%
+
+21 files skipped due to complete coverage.
 Coverage JSON written to file reports/quality/coverage.json
-29 passed, 1 deselected in 32.85s
+====================== 51 passed, 1 deselected in 40.16s =======================

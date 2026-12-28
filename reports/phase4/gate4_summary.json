@@ -1,0 +1,335 @@
+{
+  "gate": "Gate 4 \u2014 Phase 4 Dual-Path Streaming Integration (CPU)",
+  "dataset": "HI-Small",
+  "seed": 42,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "transport_mode": "in_memory_partitioned_8p",
+  "warmup_events": 5000,
+  "replay_events": 10000,
+  "validation_frozen_thresholds": {
+    "tau_1pct": 0.005135108716785908,
+    "tau_5pct": 0.0009576407028362155
+  },
+  "design_constraint_fast_path_p95_ms": 50.0,
+  "online_vs_batch_m1_parity": {
+    "warmup_events": 5000,
+    "evaluated_events": 10000,
+    "spearman_rank_corr": 0.6459,
+    "mae": 0.003033,
+    "note": "Online state warmed on trailing 5,000 validation events (< full 7-day history); rank ordering closely tracks batch M1 scores."
+  },
+  "policies": {
+    "topk_1pct_dual_path": {
+      "policy_config": {
+        "policy": "topk",
+        "m1_threshold": 0.005135108716785908,
+        "alpha_m3": 0.4,
+        "sar_alert_threshold": 0.005135108716785908
+      },
+      "deep_path_enabled": true,
+      "metrics": {
+        "events_processed": 10000,
+        "escalated_count": 502,
+        "escalation_rate": 0.0502,
+        "sar_cases_written": 110,
+        "wall_seconds": 4.5753,
+        "throughput_tx_per_sec": 2185.67,
+        "fast_path_latency_ms": {
+          "p50": 0.2706,
+          "p95": 0.4827,
+          "p99": 0.662,
+          "mean": 0.3214
+        },
+        "deep_path_latency_ms": {
+          "p50": 0.3504,
+          "p95": 0.609,
+          "p99": 0.609,
+          "mean": 0.3994
+        },
+        "illicit_total": 16,
+        "illicit_escalated": 11,
+        "illicit_escalation_capture": 0.6875
+      },
+      "meets_50ms_p95_target": true
+    },
+    "topk_5pct_fast_router": {
+      "policy_config": {
+        "policy": "topk",
+        "m1_threshold": 0.0009576407028362155,
+        "alpha_m3": 0.4,
+        "sar_alert_threshold": 0.005135108716785908
+      },
+      "deep_path_enabled": false,
+      "metrics": {
+        "events_processed": 10000,
+        "escalated_count": 1463,
+        "escalation_rate": 0.1463,
+        "sar_cases_written": 502,
+        "wall_seconds": 7.642,
+        "throughput_tx_per_sec": 1308.56,
+        "fast_path_latency_ms": {
+          "p50": 0.2174,
+          "p95": 0.4922,
+          "p99": 0.7427,
+          "mean": 0.2718
+        },
+        "deep_path_latency_ms": null,
+        "illicit_total": 16,
+        "illicit_escalated": 15,
+        "illicit_escalation_capture": 0.9375
+      },
+      "meets_50ms_p95_target": true
+    },
+    "structural_rule_trigger": {
+      "policy_config": {
+        "policy": "structural_rule",
+        "m1_threshold": 0.005135108716785908,
+        "alpha_m3": 0.4,
+        "sar_alert_threshold": 0.005135108716785908
+      },
+      "deep_path_enabled": false,
+      "metrics": {
+        "events_processed": 10000,
+        "escalated_count": 3028,
+        "escalation_rate": 0.3028,
+        "sar_cases_written": 109,
+        "wall_seconds": 3.6254,
+        "throughput_tx_per_sec": 2758.33,
+        "fast_path_latency_ms": {
+          "p50": 0.1936,
+          "p95": 0.3377,
+          "p99": 0.6162,
+          "mean": 0.2526
+        },
+        "deep_path_latency_ms": null,
+        "illicit_total": 16,
+        "illicit_escalated": 8,
+        "illicit_escalation_capture": 0.5
+      },
+      "meets_50ms_p95_target": true
+    },
+    "hybrid_1pct_plus_structural": {
+      "policy_config": {
+        "policy": "hybrid",
+        "m1_threshold": 0.005135108716785908,
+        "alpha_m3": 0.4,
+        "sar_alert_threshold": 0.005135108716785908
+      },
+      "deep_path_enabled": false,
+      "metrics": {
+        "events_processed": 10000,
+        "escalated_count": 3421,
+        "escalation_rate": 0.3421,
+        "sar_cases_written": 502,
+        "wall_seconds": 7.0491,
+        "throughput_tx_per_sec": 1418.62,
+        "fast_path_latency_ms": {
+          "p50": 0.2009,
+          "p95": 0.3572,
+          "p99": 0.5399,
+          "mean": 0.2572
+        },
+        "deep_path_latency_ms": null,
+        "illicit_total": 16,
+        "illicit_escalated": 14,
+        "illicit_escalation_capture": 0.875
+      },
+      "meets_50ms_p95_target": true
+    }
+  },
+  "deep_path_micro_batch_frontier": [
+    {
+      "micro_batch_size": 16,
+      "escalated_events": 502,
+      "batches": 32,
+      "batch_p50_ms": 8.045,
+      "batch_p95_ms": 12.183,
+      "per_event_p50_ms": 0.4972,
+      "per_event_p95_ms": 0.7819,
+      "deep_throughput_tx_per_sec": 1860.33
+    },
+    {
+      "micro_batch_size": 64,
+      "escalated_events": 502,
+      "batches": 8,
+      "batch_p50_ms": 11.779,
+      "batch_p95_ms": 12.611,
+      "per_event_p50_ms": 0.1808,
+      "per_event_p95_ms": 0.2115,
+      "deep_throughput_tx_per_sec": 5267.55
+    },
+    {
+      "micro_batch_size": 256,
+      "escalated_events": 502,
+      "batches": 2,
+      "batch_p50_ms": 29.273,
+      "batch_p95_ms": 29.965,
+      "per_event_p50_ms": 0.1073,
+      "per_event_p95_ms": 0.1181,
+      "deep_throughput_tx_per_sec": 8565.52
+    }
+  ],
+  "sar_queue_stats": {
+    "total_cases": 110,
+    "deep_path_enriched": 110,
+    "mean_fused_score": 0.015594,
+    "max_fused_score": 0.153472,
+    "by_reason": {
+      "topk_score": 110
+    }
+  },
+  "top_sar_cases_sample": [
+    {
+      "tx_id": 4065834,
+      "timestamp_epoch": 1662654120,
+      "from_account": "8052E39D0",
+      "to_account": "8078C8600",
+      "amount_paid": 7580.91,
+      "payment_format": "ACH",
+      "m1_score": 0.7886612605133705,
+      "m3_score": 0.00193756430570789,
+      "fused_score": 0.15347151485008614,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BIPARTITE"
+    },
+    {
+      "tx_id": 4065154,
+      "timestamp_epoch": 1662654000,
+      "from_account": "801EBED20",
+      "to_account": "802824140",
+      "amount_paid": 588.59,
+      "payment_format": "ACH",
+      "m1_score": 0.1727822342204596,
+      "m3_score": 0.025093645024777622,
+      "fused_score": 0.08290525928929965,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4065478,
+      "timestamp_epoch": 1662654060,
+      "from_account": "806A87FA0",
+      "to_account": "810B65A60",
+      "amount_paid": 15731.68,
+      "payment_format": "ACH",
+      "m1_score": 0.8746111364543029,
+      "m3_score": 5.205480278278379e-05,
+      "fused_score": 0.058422870121487114,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4062703,
+      "timestamp_epoch": 1662653520,
+      "from_account": "80B3F4C10",
+      "to_account": "80DBCB3F0",
+      "amount_paid": 239414.3,
+      "payment_format": "ACH",
+      "m1_score": 0.3073585898380967,
+      "m3_score": 0.0030404043837143416,
+      "fused_score": 0.05707684501052194,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4071066,
+      "timestamp_epoch": 1662655080,
+      "from_account": "800CD6690",
+      "to_account": "80140EF90",
+      "amount_paid": 16934.06,
+      "payment_format": "ACH",
+      "m1_score": 0.4078374488991408,
+      "m3_score": 0.001539971845517193,
+      "fused_score": 0.05659753828476169,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4065776,
+      "timestamp_epoch": 1662654120,
+      "from_account": "8111CA220",
+      "to_account": "80EDE0B20",
+      "amount_paid": 1399.61,
+      "payment_format": "ACH",
+      "m1_score": 0.4185843164027928,
+      "m3_score": 0.0010057546481723372,
+      "fused_score": 0.049380563348625305,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "SCATTER-GATHER"
+    },
+    {
+      "tx_id": 4064514,
+      "timestamp_epoch": 1662653880,
+      "from_account": "806465030",
+      "to_account": "80CA24510",
+      "amount_paid": 2322992.91,
+      "payment_format": "ACH",
+      "m1_score": 0.3450866968949027,
+      "m3_score": 0.0013164902236233202,
+      "fused_score": 0.045781536338798924,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4062314,
+      "timestamp_epoch": 1662653460,
+      "from_account": "8007E0D90",
+      "to_account": "801FC9B30",
+      "amount_paid": 376567.01,
+      "payment_format": "ACH",
+      "m1_score": 0.2425488327561908,
+      "m3_score": 0.0023323301831778445,
+      "fused_score": 0.04283277412692142,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4070142,
+      "timestamp_epoch": 1662654900,
+      "from_account": "800F05050",
+      "to_account": "80792EA00",
+      "amount_paid": 6575.24,
+      "payment_format": "ACH",
+      "m1_score": 0.7781990578875881,
+      "m3_score": 5.14006615167105e-05,
+      "fused_score": 0.039271151266151175,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    },
+    {
+      "tx_id": 4071746,
+      "timestamp_epoch": 1662655200,
+      "from_account": "80124FD70",
+      "to_account": "80B5B21D0",
+      "amount_paid": 23790.58,
+      "payment_format": "ACH",
+      "m1_score": 0.15386758966540445,
+      "m3_score": 0.002219817700273245,
+      "fused_score": 0.0302954697590684,
+      "escalation_reason": "topk_score",
+      "status": "OPEN",
+      "pattern_bucket": "BENIGN"
+    }
+  ],
+  "total_runtime_seconds": 68.94
+}

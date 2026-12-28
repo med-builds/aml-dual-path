@@ -57,6 +57,58 @@ def _to_cents(val: str) -> int:
     return round(float(val) * 100.0)
 
 
+def _parse_begin_header(line: str, path: Path, line_no: int) -> tuple[str, str]:
+    """Parse a ``BEGIN LAUNDERING ATTEMPT - <TYPE>[: <DETAIL>]`` header line."""
+    rest = line[len("BEGIN LAUNDERING ATTEMPT - ") :]
+    if ":" in rest:
+        p_type, detail = rest.split(":", 1)
+        p_type, detail = p_type.strip(), detail.strip()
+    else:
+        p_type, detail = rest.strip(), ""
+    if p_type not in CANONICAL_PATTERNS:
+        raise ValueError(
+            f"Unknown pattern type '{p_type}' at {path}:{line_no}. "
+            f"Expected one of {CANONICAL_PATTERNS}"
+        )
+    return p_type, detail
+
+
+def _parse_pattern_tx_line(
+    line: str,
+    attempt_id: int,
+    current_type: str,
+    current_detail: str,
+    path: Path,
+    line_no: int,
+) -> dict:
+    """Parse one 11-column transaction line inside a laundering attempt block."""
+    parts = line.split(",")
+    if len(parts) != 11:
+        raise ValueError(
+            f"Expected 11 comma-separated fields at {path}:{line_no}, got {len(parts)}"
+        )
+    amt_recv = float(parts[5])
+    amt_paid = float(parts[7])
+    return {
+        "attempt_id": attempt_id,
+        "pattern_type": current_type,
+        "attempt_detail": current_detail,
+        "timestamp_str": parts[0],
+        "from_bank": parts[1],
+        "from_account": parts[2],
+        "to_bank": parts[3],
+        "to_account": parts[4],
+        "amount_received": amt_recv,
+        "amount_received_cents": _to_cents(parts[5]),
+        "receiving_currency": parts[6],
+        "amount_paid": amt_paid,
+        "amount_paid_cents": _to_cents(parts[7]),
+        "payment_currency": parts[8],
+        "payment_format": parts[9],
+        "is_laundering": int(parts[10]),
+    }
+
+
 def parse_patterns_file(path: str | Path) -> pl.DataFrame:
     """Parse an IBM AMLworld *_Patterns.txt file into a structured Polars DataFrame.
 
@@ -74,68 +126,25 @@ def parse_patterns_file(path: str | Path) -> pl.DataFrame:
             line = raw_line.strip()
             if not line:
                 continue
-
             if line.startswith("BEGIN LAUNDERING ATTEMPT - "):
                 if current_type is not None:
                     raise ValueError(
                         f"Nested BEGIN block at {path}:{line_no} while inside {current_type}"
                     )
-                rest = line[len("BEGIN LAUNDERING ATTEMPT - ") :]
-                if ":" in rest:
-                    p_type, detail = rest.split(":", 1)
-                    p_type = p_type.strip()
-                    detail = detail.strip()
-                else:
-                    p_type = rest.strip()
-                    detail = ""
-
-                if p_type not in CANONICAL_PATTERNS:
-                    raise ValueError(
-                        f"Unknown pattern type '{p_type}' at {path}:{line_no}. "
-                        f"Expected one of {CANONICAL_PATTERNS}"
-                    )
+                current_type, current_detail = _parse_begin_header(line, path, line_no)
                 attempt_id += 1
-                current_type = p_type
-                current_detail = detail
                 continue
-
             if line.startswith("END LAUNDERING ATTEMPT"):
-                current_type = None
-                current_detail = ""
+                current_type, current_detail = None, ""
                 continue
-
             if current_type is None:
                 raise ValueError(
                     f"Unexpected transaction line outside laundering block at {path}:{line_no}"
                 )
-
-            parts = line.split(",")
-            if len(parts) != 11:
-                raise ValueError(
-                    f"Expected 11 comma-separated fields at {path}:{line_no}, got {len(parts)}"
-                )
-
-            amt_recv = float(parts[5])
-            amt_paid = float(parts[7])
             rows.append(
-                {
-                    "attempt_id": attempt_id,
-                    "pattern_type": current_type,
-                    "attempt_detail": current_detail,
-                    "timestamp_str": parts[0],
-                    "from_bank": parts[1],
-                    "from_account": parts[2],
-                    "to_bank": parts[3],
-                    "to_account": parts[4],
-                    "amount_received": amt_recv,
-                    "amount_received_cents": _to_cents(parts[5]),
-                    "receiving_currency": parts[6],
-                    "amount_paid": amt_paid,
-                    "amount_paid_cents": _to_cents(parts[7]),
-                    "payment_currency": parts[8],
-                    "payment_format": parts[9],
-                    "is_laundering": int(parts[10]),
-                }
+                _parse_pattern_tx_line(
+                    line, attempt_id, current_type, current_detail, path, line_no
+                )
             )
 
     if current_type is not None:

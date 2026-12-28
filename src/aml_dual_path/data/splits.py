@@ -75,6 +75,32 @@ def validate_temporal_neighbor_cutoff(
                 )
 
 
+def _reconcile_split_buckets(
+    bucket_rows: list[tuple[str, int]], expected_illicit: int, split_name: str
+) -> dict[str, int]:
+    """Build and reconcile the 9-bucket typology counts for one split."""
+    bucket_map = {b: 0 for b in NINE_LAUNDERING_BUCKETS}
+    for b, cnt in bucket_rows:
+        if b not in bucket_map:
+            raise ValueError(f"Unexpected pattern_bucket '{b}' in {split_name}")
+        bucket_map[b] = int(cnt)
+    if sum(bucket_map.values()) != expected_illicit:
+        raise ValueError(
+            f"Pattern reconciliation failed in {split_name}: "
+            f"{sum(bucket_map.values())} != {expected_illicit}"
+        )
+    return bucket_map
+
+
+def _cleanup_tmp_dir(tmp_dir: Path) -> None:
+    """Remove temporary DuckDB spill files and directory if present."""
+    if not tmp_dir.exists():
+        return
+    for f in tmp_dir.iterdir():
+        f.unlink(missing_ok=True)
+    tmp_dir.rmdir()
+
+
 def build_sanitized_splits(
     dataset_name: str,
     csv_path: str | Path,
@@ -274,16 +300,7 @@ def build_sanitized_splits(
                 GROUP BY 1
                 """
             ).fetchall()
-            bucket_map = {b: 0 for b in NINE_LAUNDERING_BUCKETS}
-            for b, cnt in bucket_rows:
-                if b not in bucket_map:
-                    raise ValueError(f"Unexpected pattern_bucket '{b}' in {split_name}")
-                bucket_map[b] = int(cnt)
-            if sum(bucket_map.values()) != int(n_illicit):
-                raise ValueError(
-                    f"Pattern reconciliation failed in {split_name}: "
-                    f"{sum(bucket_map.values())} != {n_illicit}"
-                )
+            bucket_map = _reconcile_split_buckets(bucket_rows, int(n_illicit), split_name)
 
             split_stats[split_name] = {
                 "rows": int(n_rows),
@@ -330,10 +347,7 @@ def build_sanitized_splits(
         sanitized_parquet.unlink(missing_ok=True)
     finally:
         con.close()
-        if tmp_dir.exists():
-            for f in tmp_dir.iterdir():
-                f.unlink(missing_ok=True)
-            tmp_dir.rmdir()
+        _cleanup_tmp_dir(tmp_dir)
 
     overall_buckets = {
         b: sum(split_stats[s]["pattern_buckets"][b] for s in ("train", "val", "test"))

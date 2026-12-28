@@ -1,10 +1,10 @@
 # Gate 3 Sign-Off Brief — Phase 3 Scaling, Low-Prevalence Robustness, M4 Escalation Frontiers & GPU Compute Gate
 
 **Project:** Latency-Aware AML Detection via Dual-Path Big Data Feature Engineering & Directed Multigraph GNNs  
-**Repository:** `Melkabli05/aml-dual-path`  
-**Status:** **CPU Phase 3 Complete — Paused at GPU Requirement Gate for 32M-Edge GNN Training**  
-**Test Suite Verification:** `20 passed in 16.95s` (`uv run pytest -v`, 0 warnings)  
-**Machine-Readable Summary:** [`reports/phase3/gate3_summary.json`](../reports/phase3/gate3_summary.json)
+**Repository:** `med-builds/aml-dual-path`  
+**Status:** **CPU Phase 3 & Equal-Budget Verification Complete — Medium 32M GNNs Ready for Free Kaggle T4**  
+**Test Suite & Coverage Verification:** See [`reports/quality/test_coverage_report.txt`](../reports/quality/test_coverage_report.txt) (`ruff` clean, regression pins passing)  
+**Machine-Readable Summary:** [`reports/phase3/gate3_summary.json`](../reports/phase3/gate3_summary.json) & [`reports/phase3_equal_budget/HI-Small/equal_budget_summary.json`](../reports/phase3_equal_budget/HI-Small/equal_budget_summary.json)
 
 ---
 
@@ -155,7 +155,31 @@ Gate 2 JSONs under `reports/phase2/HI-Small/` were **kept untouched**. To build 
 | `M3-MultiGNN-dt1h` | `16 ep`: PR-AUC `0.3536`, F1 `0.4403`, Rec@1% `0.7839` | `16 ep`: PR-AUC `0.3477`, F1 `0.4330`, Rec@1% `0.7857` | **-0.0059** | Multi-threaded PyTorch CPU scatter-add non-determinism (same 16 epochs). |
 | `M3-MultiGNN-dt24h` | `16 ep`: PR-AUC `0.2930`, F1 `0.4031`, Rec@1% `0.7734` | `12 ep`: PR-AUC **`0.4349`**, F1 **`0.4938`**, Rec@1% `0.7559` | **+0.1419** | CLI default `epochs=12` (faster `CosineAnnealingLR` decay) converged to a substantially better basin. |
 
-> **Important Scientific Revision for the French Report:** In Gate 2 (`epochs=16`), `M3 (Δt=24h)` dipped below `Δt=1h` (`0.2930` vs. `0.3536`), which was tentatively attributed to bounded-fanout dilution. The Phase 3 `12`-epoch checkpoint run reverses that dip into a **strictly monotonic PR-AUC gain across observation delay** (`Δt=0: 0.3147 → Δt=1h: 0.3477 → Δt=24h: 0.4349`; fused `M4`: `0.5150 → 0.5279 → 0.5331`), showing that the Gate 2 dip was LR-schedule/optimization sensitivity rather than fundamental 24h fan-out dilution, while `Δt=1h` remains the highest-recall operating point at 1% FPR (`0.7822` fused / `0.7550` oracle).
+### 4.1 Unconfounded Equal-Budget Verification (`HI-Small`, `epochs=12`, `neg_ratio=20`, `seed=42`)
+
+Because the Gate 3 checkpoint table above mixed `12`-epoch (`Δt ∈ {0, 24h}`) and `16`-epoch (`Δt=1h`) runs, all four GNN configurations (`M2 Δt=0` and `M3 Δt ∈ {0, 1h, 24h}`) were re-run under a **strictly identical budget** (`epochs=12`, `neg_ratio=20`, `seed=42`, `batch_size=1024`, `fanouts=(10, 5)`), saving isolated artifacts under [`reports/phase3_equal_budget/HI-Small/`](../reports/phase3_equal_budget/HI-Small/):
+
+<!-- BEGIN:equal_budget -->
+| Model (`HI-Small`, 12 ep, neg=20, seed=42) | Best Ep | Test PR-AUC | Minority F1 | Rec@1%FPR (Cal / Ora) | Actual FPR @1% | Rec@0.5%FPR | Actual FPR @0.5% | p95 | Train |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---:|
+| `M2-VanillaGIN` | 9/12 | 0.3681 | 0.4131 | 0.6632 / 0.6754 | 0.881% | 0.5748 | 0.387% | 2.386 ms | 66.0 s |
+| `M3-MultiGNN-dt0` | 10/12 | 0.3027 | 0.4188 | 0.7515 / 0.7122 | 1.519% | 0.6877 | 0.776% | 4.738 ms | 216.4 s |
+| `M3-MultiGNN-dt1h` | 7/12 | 0.3060 | 0.4298 | 0.7865 / 0.7288 | 1.838% | 0.6885 | 0.716% | 4.160 ms | 241.1 s |
+| `M3-MultiGNN-dt24h` | 10/12 | 0.4404 | 0.4915 | 0.7629 / 0.7323 | 1.602% | 0.6824 | 0.626% | 4.421 ms | 255.8 s |
+
+#### Equal-Budget 9-Bucket Typology Recall @ 1% FPR (100% Reconciled: 1,143 Illicit)
+
+| Model | FAN-IN | FAN-OUT | CYCLE | SCATTER-GATHER | GATHER-SCATTER | RANDOM | BIPARTITE | STACK | UNASSIGNED |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `M2-VanillaGIN` | 81.69% | 95.95% | 84.62% | 95.93% | 94.56% | 93.33% | 84.62% | 90.65% | 29.19% |
+| `M3-MultiGNN-dt0` | 94.37% | 100.00% | 92.31% | 96.75% | 97.96% | 93.33% | 94.23% | 94.39% | 44.23% |
+| `M3-MultiGNN-dt1h` | 98.59% | 100.00% | 95.38% | 99.19% | 99.32% | 95.56% | 94.23% | 97.20% | 49.89% |
+| `M3-MultiGNN-dt24h` | 98.59% | 98.65% | 100.00% | 97.56% | 97.96% | 95.56% | 94.23% | 96.26% | 44.66% |
+<!-- END:equal_budget -->
+
+> **Unconfounded Scientific Findings (For French Report Sync):**
+> 1. **Monotonic Observation-Delay Gain Confirmed at Equal Budget:** Holding `epochs=12, neg_ratio=20, seed=42` strictly constant across `M3`, Test PR-AUC increases monotonically with observation delay (`Δt=0: 0.3027 → Δt=1h: 0.3060 → Δt=24h: 0.4404`, **+0.1377**), Minority F1 increases monotonically (`0.4188 → 0.4298 → 0.4915`), and Oracle Recall@1%FPR increases monotonically (`0.7122 → 0.7288 → 0.7323`). Calibrated Recall@1%FPR peaks at `Δt=1h` (`0.7865`, actual test FPR `1.838%` vs. `1.519%` at `Δt=0` and `1.602%` at `Δt=24h`). Corresponding equal-budget `M4` frontiers (`m4_frontier_dt*_eq12.json`) also increase monotonically (`M4_hybrid_1pct` PR-AUC `0.5025 → 0.5082 → 0.5148`).
+> 2. **Architecture Contrast (`M2` vs. `M3` at `Δt=0`, Equal Budget):** At `12` epochs / `neg_ratio=20`, `M2-VanillaGIN` achieves higher overall PR-AUC (`0.3681` vs. `0.3027`, up from `0.2181` in Gate 2 where `M2` used a different budget), whereas `M3-MultiGNN` achieves higher Minority F1 (`0.4188` vs. `0.4131`) and **substantially higher low-FPR recall** (`Rec@1%FPR`: `0.7515` vs. `0.6632` calibrated, `0.7122` vs. `0.6754` oracle; `Rec@0.5%FPR`: `0.6877` vs. `0.5748`, **+11.29 pp**), driven by stronger multi-hop capture on `FAN-IN`, `CYCLE`, `SCATTER-GATHER`, and `UNASSIGNED` typologies.
 
 ---
 

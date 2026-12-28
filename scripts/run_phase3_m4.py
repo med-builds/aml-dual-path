@@ -7,44 +7,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-import polars as pl
 
 from aml_dual_path.models.m4_escalation import evaluate_m4_escalation_frontier
-
-STRUCT_FEATURE_COLS = [
-    "pair_tx_cnt_7d",
-    "sender_out_uniq_dst_24h",
-    "receiver_in_uniq_src_24h",
-    "sender_in_tx_cnt_24h",
-    "sender_in_out_amt_ratio_24h",
-    "has_recip_7d",
-]
-
-
-def _load_split_struct_and_labels(
-    split_parquet: Path, feat_parquet: Path
-) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]:
-    df = pl.read_parquet(
-        split_parquet,
-        columns=["tx_id", "from_bank", "to_bank", "is_laundering", "pattern_bucket"],
-    )
-    tx_min = int(df["tx_id"].min())
-    tx_max = int(df["tx_id"].max())
-    f_slice = (
-        pl.scan_parquet(feat_parquet)
-        .filter((pl.col("tx_id") >= tx_min) & (pl.col("tx_id") <= tx_max))
-        .select(["tx_id", *STRUCT_FEATURE_COLS])
-        .collect()
-    )
-    joined = df.join(f_slice, on="tx_id", how="left")
-    struct_dict: dict[str, np.ndarray] = {
-        "same_bank": (joined["from_bank"] == joined["to_bank"]).cast(pl.Float32).to_numpy(),
-    }
-    for col in STRUCT_FEATURE_COLS:
-        struct_dict[col] = joined[col].to_numpy().astype(np.float32, copy=False)
-    y = joined["is_laundering"].to_numpy().astype(np.int8)
-    buckets = joined["pattern_bucket"].to_numpy()
-    return y, buckets, struct_dict
+from aml_dual_path.pipeline.m4_inputs import load_split_struct_and_labels
 
 
 def main() -> None:
@@ -75,8 +40,8 @@ def main() -> None:
     deep_p95 = float(m3_rep["systems"]["single_event_latency_ms"]["p95"])
 
     feat_parquet = split_dir / "features_1hop.parquet"
-    y_val, _, struct_val = _load_split_struct_and_labels(split_dir / "val.parquet", feat_parquet)
-    y_test, test_buckets, struct_test = _load_split_struct_and_labels(
+    y_val, _, struct_val = load_split_struct_and_labels(split_dir / "val.parquet", feat_parquet)
+    y_test, test_buckets, struct_test = load_split_struct_and_labels(
         split_dir / "test.parquet", feat_parquet
     )
 

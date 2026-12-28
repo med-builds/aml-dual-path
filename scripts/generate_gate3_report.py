@@ -161,18 +161,30 @@ def calibrated_fpr() -> dict:
 
 
 def _splice(text: str, tag: str, body: str) -> str:
-    pattern = re.compile(rf"(<!-- BEGIN:{tag} -->\n).*?(\n<!-- END:{tag} -->)", re.S)
+    pattern = re.compile(rf"(<!-- BEGIN:{tag} -->\n).*?(\n?<!-- END:{tag} -->)", re.S)
     if not pattern.search(text):
         raise ValueError(f"marker {tag} missing in {SIGNOFF}")
-    return pattern.sub(lambda m: m.group(1) + body + m.group(2), text)
+    return pattern.sub(lambda m: m.group(1) + body + "\n<!-- END:" + tag + " -->", text)
 
 
 def main() -> None:
+    from aml_dual_path.eval.equal_budget import (
+        build_equal_budget_summary,
+        render_equal_budget_markdown,
+    )
+
+    eq_dir = REPORTS / "phase3_equal_budget" / "HI-Small"
+    eq_summary = build_equal_budget_summary(eq_dir)
+    (eq_dir / "equal_budget_summary.json").write_text(
+        json.dumps(eq_summary, indent=2) + "\n", encoding="utf-8"
+    )
+
     text = SIGNOFF.read_text()
     for tag, body in (
         ("scaling", scaling_table()),
         ("delay_frontier", delay_frontier_table()),
         ("policies", policy_table()),
+        ("equal_budget", render_equal_budget_markdown(eq_summary)),
     ):
         text = _splice(text, tag, body)
     SIGNOFF.write_text(text)
@@ -180,8 +192,9 @@ def main() -> None:
     summary = _load(SUMMARY)
     summary["calibrated_test_fpr"] = calibrated_fpr()
     summary["escalation_budget_semantics"] = budget_semantics()
+    summary["equal_budget_hi_small"] = eq_summary
     SUMMARY.write_text(json.dumps(summary, indent=2) + "\n")
-    print("signoff tables + gate3_summary.json regenerated")
+    print("signoff tables + gate3_summary.json + equal_budget_summary.json regenerated")
 
 
 if __name__ == "__main__":

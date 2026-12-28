@@ -21,15 +21,8 @@ from aml_dual_path.eval.metrics import (
 from aml_dual_path.graph.multigraph import TemporalMultigraph
 from aml_dual_path.graph.sampler import sample_temporal_khop_batch
 from aml_dual_path.models.gnn_models import DirectedMultiGNN, VanillaGIN
+from aml_dual_path.pipeline.naming import delta_t_label
 from aml_dual_path.utils.seeding import seed_everything
-
-
-def _delta_t_label(delta_t_seconds: int) -> str:
-    if delta_t_seconds == 0:
-        return "0"
-    if delta_t_seconds % 3600 == 0:
-        return f"{delta_t_seconds // 3600}h"
-    return f"{delta_t_seconds}s"
 
 
 @torch.no_grad()
@@ -85,6 +78,83 @@ def score_edges_chronologically(
     return scores, elapsed, verified
 
 
+def _maybe_save_scores(path: str | Path | None, scores: np.ndarray) -> None:
+    """Persist score array to ``path`` when provided."""
+    if path is None:
+        return
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    np.save(path, scores.astype(np.float64))
+
+
+def _save_gnn_checkpoint(ckpt_path: Path, model: nn.Module, metadata: dict) -> None:
+    """Persist self-describing GNN checkpoint with model weights and calibration metadata."""
+    ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save({**metadata, "state_dict": model.state_dict()}, ckpt_path)
+
+
+def _measure_single_event_latency(
+    model: nn.Module,
+    graph: TemporalMultigraph,
+    test_eids: np.ndarray,
+    delta_t_seconds: int,
+    fanouts: tuple[int, ...],
+    test_max_ts: int,
+    include_reverse: bool,
+    device: str,
+    max_samples: int = 50,
+) -> np.ndarray:
+    """Measure single-event k-hop sampling + GNN forward latency in ms on ``max_samples`` edges."""
+    sample_n = min(max_samples, len(test_eids))
+    latencies_ms: list[float] = []
+    model.eval()
+    with torch.no_grad():
+        for i in range(sample_n):
+            t0 = time.perf_counter()
+            sub = sample_temporal_khop_batch(
+                graph=graph,
+                target_edge_ids=test_eids[i : i + 1],
+                delta_t_seconds=delta_t_seconds,
+                fanouts=fanouts,
+                max_allowed_ts=test_max_ts,
+                include_reverse=include_reverse,
+            )
+            _ = torch.sigmoid(model(sub.to_torch(graph, device=device)))
+            latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+    return np.asarray(latencies_ms, dtype=np.float64)
+
+
+def _build_gnn_model(
+    model_type: str,
+    edge_in_dim: int,
+    hidden_dim: int,
+    num_layers: int,
+    dropout: float,
+    delta_t_seconds: int,
+    include_payment_format: bool,
+    device: str,
+) -> tuple[nn.Module, str]:
+    """Instantiate M2 (VanillaGIN) or M3 (DirectedMultiGNN) and return ``(model, model_name)``."""
+    if model_type == "M2":
+        model: nn.Module = VanillaGIN(
+            edge_in_dim=edge_in_dim,
+            hidden_dim=hidden_dim,
+            num_layers=num_layers,
+            dropout=dropout,
+        ).to(device)
+        suffix = "" if delta_t_seconds == 0 else f"-dt{delta_t_label(delta_t_seconds)}"
+        return model, f"M2-VanillaGIN{suffix}"
+    if model_type == "M3":
+        model = DirectedMultiGNN(
+            edge_in_dim=edge_in_dim,
+            hidden_dim=hidden_dim,
+            num_layers=num_layers,
+            dropout=dropout,
+        ).to(device)
+        fmt_tag = "" if include_payment_format else "-NoFormat"
+        return model, f"M3-MultiGNN{fmt_tag}-dt{delta_t_label(delta_t_seconds)}"
+    raise ValueError(f"Unsupported model_type '{model_type}', expected 'M2' or 'M3'")
+
+
 def train_and_evaluate_gnn(
     graph: TemporalMultigraph,
     meta: dict,
@@ -117,25 +187,16 @@ def train_and_evaluate_gnn(
 
     t_start = time.perf_counter()
     include_reverse = model_type == "M3"
-
-    if model_type == "M2":
-        model: nn.Module = VanillaGIN(
-            edge_in_dim=graph.edge_feat_dim,
-            hidden_dim=hidden_dim,
-            num_layers=num_layers,
-            dropout=dropout,
-        ).to(device)
-        suffix = "" if delta_t_seconds == 0 else f"-dt{_delta_t_label(delta_t_seconds)}"
-        model_name = f"M2-VanillaGIN{suffix}"
-    else:
-        model = DirectedMultiGNN(
-            edge_in_dim=graph.edge_feat_dim,
-            hidden_dim=hidden_dim,
-            num_layers=num_layers,
-            dropout=dropout,
-        ).to(device)
-        fmt_tag = "" if include_payment_format else "-NoFormat"
-        model_name = f"M3-MultiGNN{fmt_tag}-dt{_delta_t_label(delta_t_seconds)}"
+    model, model_name = _build_gnn_model(
+        model_type=model_type,
+        edge_in_dim=graph.edge_feat_dim,
+        hidden_dim=hidden_dim,
+        num_layers=num_layers,
+        dropout=dropout,
+        delta_t_seconds=delta_t_seconds,
+        include_payment_format=include_payment_format,
+        device=device,
+    )
 
     train_eids = meta["train_edge_ids"]
     val_eids = meta["val_edge_ids"]
@@ -275,14 +336,12 @@ def train_and_evaluate_gnn(
     val_metrics = compute_aml_metrics(
         y_val, val_scores, f1_thresh, fpr_1pct_thresh, fpr_05pct_thresh
     )
-    if save_val_scores_path is not None:
-        Path(save_val_scores_path).parent.mkdir(parents=True, exist_ok=True)
-        np.save(save_val_scores_path, val_scores.astype(np.float64))
+    _maybe_save_scores(save_val_scores_path, val_scores)
     if save_checkpoint_path is not None:
-        ckpt_path = Path(save_checkpoint_path)
-        ckpt_path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(
-            {
+        _save_gnn_checkpoint(
+            ckpt_path=Path(save_checkpoint_path),
+            model=model,
+            metadata={
                 "model_type": model_type,
                 "model_name": model_name,
                 "edge_in_dim": graph.edge_feat_dim,
@@ -293,9 +352,7 @@ def train_and_evaluate_gnn(
                 "log_odds_shift": float(log_odds_shift),
                 "f1_threshold": float(f1_thresh),
                 "fpr_1pct_threshold": float(fpr_1pct_thresh),
-                "state_dict": model.state_dict(),
             },
-            ckpt_path,
         )
 
     # Full 100% test split scoring
@@ -316,28 +373,18 @@ def train_and_evaluate_gnn(
     y_test = graph.labels[test_eids]
     test_buckets = meta["test_buckets"]
 
-    if save_test_scores_path is not None:
-        Path(save_test_scores_path).parent.mkdir(parents=True, exist_ok=True)
-        np.save(save_test_scores_path, test_scores.astype(np.float64))
+    _maybe_save_scores(save_test_scores_path, test_scores)
 
-    # Measure single-event k-hop sampling + GNN forward pass latency (50 test samples)
-    sample_n = min(50, len(test_eids))
-    latencies_ms = []
-    model.eval()
-    with torch.no_grad():
-        for i in range(sample_n):
-            t0 = time.perf_counter()
-            sub = sample_temporal_khop_batch(
-                graph=graph,
-                target_edge_ids=test_eids[i : i + 1],
-                delta_t_seconds=delta_t_seconds,
-                fanouts=fanouts,
-                max_allowed_ts=test_max_ts,
-                include_reverse=include_reverse,
-            )
-            _ = torch.sigmoid(model(sub.to_torch(graph, device=device)))
-            latencies_ms.append((time.perf_counter() - t0) * 1000.0)
-    lat_arr = np.asarray(latencies_ms, dtype=np.float64)
+    lat_arr = _measure_single_event_latency(
+        model=model,
+        graph=graph,
+        test_eids=test_eids,
+        delta_t_seconds=delta_t_seconds,
+        fanouts=fanouts,
+        test_max_ts=test_max_ts,
+        include_reverse=include_reverse,
+        device=device,
+    )
 
     test_metrics = compute_aml_metrics(
         y_test, test_scores, f1_thresh, fpr_1pct_thresh, fpr_05pct_thresh
