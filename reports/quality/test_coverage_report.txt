@@ -4,32 +4,37 @@ rootdir: /home/antigravity/aml-dual-path
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-7.1.0, platformdirs-4.16.0, anyio-4.16.0
-collected 65 items / 1 deselected / 64 selected
+collected 69 items / 1 deselected / 68 selected
 
-tests/test_bootstrap_ci.py ..                                            [  3%]
-tests/test_equal_budget.py ....                                          [  9%]
+tests/test_bootstrap_ci.py ..                                            [  2%]
+tests/test_equal_budget.py ....                                          [  8%]
 tests/test_gnn_trainer.py .                                              [ 10%]
-tests/test_kaggle_rebuild.py .....                                       [ 18%]
-tests/test_kaggle_runner.py ...                                          [ 23%]
-tests/test_m0_parquet_runner.py .                                        [ 25%]
-tests/test_m1_fast_path.py .                                             [ 26%]
-tests/test_m4_escalation.py .                                            [ 28%]
-tests/test_metrics_and_m0.py ...                                         [ 32%]
-tests/test_multigraph_and_gnn.py .....                                   [ 40%]
-tests/test_patterns.py ...                                               [ 45%]
-tests/test_pipeline_naming.py ........                                   [ 57%]
-tests/test_regression_headline.py ...                                    [ 62%]
-tests/test_serving_phase4.py ........                                    [ 75%]
-tests/test_serving_stack.py ....                                         [ 81%]
-tests/test_splits.py ...                                                 [ 85%]
-tests/test_streaming_1hop.py ...                                         [ 90%]
-tests/test_tx_row_index.py ....                                          [ 96%]
+tests/test_kaggle_rebuild.py .....                                       [ 17%]
+tests/test_kaggle_runner.py ...                                          [ 22%]
+tests/test_m0_parquet_runner.py .                                        [ 23%]
+tests/test_m1_fast_path.py .                                             [ 25%]
+tests/test_m4_escalation.py .                                            [ 26%]
+tests/test_metrics_and_m0.py ...                                         [ 30%]
+tests/test_mlflow_pna_explain.py ....                                    [ 36%]
+tests/test_multigraph_and_gnn.py .....                                   [ 44%]
+tests/test_patterns.py ...                                               [ 48%]
+tests/test_pipeline_naming.py ........                                   [ 60%]
+tests/test_regression_headline.py ...                                    [ 64%]
+tests/test_serving_phase4.py ........                                    [ 76%]
+tests/test_serving_stack.py ....                                         [ 82%]
+tests/test_splits.py ...                                                 [ 86%]
+tests/test_streaming_1hop.py ...                                         [ 91%]
+tests/test_tx_row_index.py ....                                          [ 97%]
 tests/test_utils.py ..                                                   [100%]
 
 =============================== warnings summary ===============================
 .venv/lib/python3.12/site-packages/fastapi/testclient.py:1
   /home/antigravity/aml-dual-path/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_mlflow_pna_explain.py::test_pna_directed_conv_and_multignn_backbone_forward_backward
+  /home/antigravity/aml-dual-path/src/aml_dual_path/models/gnn_models.py:153: UserWarning: index_reduce() is in beta and the API may change at any time. (Triggered internally at /pytorch/aten/src/ATen/native/TensorAdvancedIndexing.cpp:1517.)
+    max_agg = max_init.index_reduce(0, dst, msg, reduce="amax", include_self=True)
 
 tests/test_serving_stack.py::test_shap_explainer_additivity_and_topk_ordering
 tests/test_serving_stack.py::test_fastapi_endpoints_score_health_and_sar_cases
@@ -52,13 +57,15 @@ src/aml_dual_path/features/streaming_1hop.py        99      3    97%   81, 110-1
 src/aml_dual_path/graph/mmap_store.py              149      1    99%   72
 src/aml_dual_path/graph/ports.py                    24      2    92%   24-25
 src/aml_dual_path/graph/sampler.py                  64      1    98%   41
-src/aml_dual_path/models/gnn_trainer.py            162      6    96%   71, 155, 184, 215-216, 267
+src/aml_dual_path/models/gnn_models.py             129      2    98%   134, 192
+src/aml_dual_path/models/gnn_trainer.py            174     10    94%   71, 129, 135-137, 181, 210, 242-243, 294
 src/aml_dual_path/models/lightgbm_common.py         63      2    97%   191-192
 src/aml_dual_path/models/m1_fast_path.py           146     12    92%   104, 135, 171, 183, 250, 296-297, 299-303
 src/aml_dual_path/pipeline/gnn_experiment.py        70      3    96%   136, 140-141
 src/aml_dual_path/pipeline/kaggle_rebuild.py        83     40    52%   77, 80-83, 90, 126, 155-214
 src/aml_dual_path/pipeline/phase3_suite.py          93     14    85%   75-78, 132-137, 152-154, 158, 162
 src/aml_dual_path/serving/api.py                   117     12    90%   227-241
+src/aml_dual_path/serving/gnn_explainer.py          77     16    79%   55, 106-134
 src/aml_dual_path/serving/pipeline.py               89      2    98%   41, 81
 src/aml_dual_path/serving/redis_state_store.py     146      3    98%   61, 79, 256
 src/aml_dual_path/serving/router.py                 44      6    86%   45, 47, 60, 72, 77, 80
@@ -67,10 +74,11 @@ src/aml_dual_path/serving/shap_explainer.py         53      3    94%   58, 60, 8
 src/aml_dual_path/serving/spark_stream.py           92     48    48%   60-70, 93, 142-145, 166-239
 src/aml_dual_path/serving/state_store.py           151      1    99%   57
 src/aml_dual_path/serving/transport.py              59      5    92%   51, 77-79, 104-106
+src/aml_dual_path/training/tracking.py              94     21    78%   25, 70, 87, 114-141
 src/aml_dual_path/utils/provenance.py               40     12    70%   15-17, 27-29, 41-44, 51-52
 ------------------------------------------------------------------------------
-TOTAL                                             2749    206    93%
+TOTAL                                             2978    249    92%
 
 20 files skipped due to complete coverage.
 Coverage JSON written to file reports/quality/coverage.json
-================ 64 passed, 1 deselected, 3 warnings in 41.48s =================
+=========== 68 passed, 1 deselected, 4 warnings in 63.33s (0:01:03) ============

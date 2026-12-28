@@ -1,0 +1,313 @@
+{
+  "dataset": "HI-Small",
+  "method": "gradient_x_edge_input_attribution (single forward+backward pass over 2-hop subgraph)",
+  "why_gradient_over_pyg_gnnexplainer": "DirectedMultiGNN uses custom directed-multigraph dict batches (bidirectional ports, relative timestamps, Ego-IDs, separate fwd/rev GINEConv) incompatible with PyG stock GNNExplainer's homogeneous (x, edge_index) node-classification API, and single-pass gradient attribution is ~100x faster than 200-step iterative mask optimization.",
+  "checkpoint_used": "data/processed/HI-Small/models/m3_dt1h.pt",
+  "delta_t_seconds": 3600,
+  "cases_explained": 50,
+  "top_k_edges": 5,
+  "mean_subgraph_edges": 64.0,
+  "explain_latency_ms": {
+    "p50": 7.9275,
+    "p95": 9.2563,
+    "p99": 13.4346,
+    "mean": 8.2556
+  },
+  "sample_escalated_explanations": [
+    {
+      "target_edge_id": 4781307,
+      "m3_score": 0.934433,
+      "subgraph_nodes": 16,
+      "subgraph_edges": 25,
+      "explain_ms": 15.1491,
+      "top_edges": [
+        {
+          "edge_id": 4781307,
+          "src_node": 124143,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662773520,
+          "rel_ts_seconds": 0,
+          "importance_norm": 1.0,
+          "raw_attribution": 0.03297
+        },
+        {
+          "edge_id": 4558168,
+          "src_node": 170521,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662741480,
+          "rel_ts_seconds": -32040,
+          "importance_norm": 0.147068,
+          "raw_attribution": 0.004849
+        },
+        {
+          "edge_id": 4781306,
+          "src_node": 124143,
+          "dst_node": 124143,
+          "timestamp_epoch": 1662773520,
+          "rel_ts_seconds": 0,
+          "importance_norm": 0.140107,
+          "raw_attribution": 0.004619
+        },
+        {
+          "edge_id": 3859516,
+          "src_node": 152655,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662597960,
+          "rel_ts_seconds": -175560,
+          "importance_norm": 0.130165,
+          "raw_attribution": 0.004291
+        },
+        {
+          "edge_id": 4113031,
+          "src_node": 152655,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662698220,
+          "rel_ts_seconds": -75300,
+          "importance_norm": 0.077395,
+          "raw_attribution": 0.002552
+        }
+      ],
+      "m1_score": 0.962403,
+      "is_laundering": 1
+    },
+    {
+      "target_edge_id": 4912273,
+      "m3_score": 0.920206,
+      "subgraph_nodes": 27,
+      "subgraph_edges": 69,
+      "explain_ms": 9.0049,
+      "top_edges": [
+        {
+          "edge_id": 3539278,
+          "src_node": 40060,
+          "dst_node": 40060,
+          "timestamp_epoch": 1662564180,
+          "rel_ts_seconds": -267660,
+          "importance_norm": 1.0,
+          "raw_attribution": 0.022071
+        },
+        {
+          "edge_id": 4402331,
+          "src_node": 192368,
+          "dst_node": 40060,
+          "timestamp_epoch": 1662687480,
+          "rel_ts_seconds": -144360,
+          "importance_norm": 0.390487,
+          "raw_attribution": 0.008619
+        },
+        {
+          "edge_id": 4912272,
+          "src_node": 40060,
+          "dst_node": 40060,
+          "timestamp_epoch": 1662831840,
+          "rel_ts_seconds": 0,
+          "importance_norm": 0.349628,
+          "raw_attribution": 0.007717
+        },
+        {
+          "edge_id": 4405069,
+          "src_node": 192368,
+          "dst_node": 40060,
+          "timestamp_epoch": 1662687840,
+          "rel_ts_seconds": -144000,
+          "importance_norm": 0.222998,
+          "raw_attribution": 0.004922
+        },
+        {
+          "edge_id": 4912273,
+          "src_node": 40060,
+          "dst_node": 326128,
+          "timestamp_epoch": 1662831840,
+          "rel_ts_seconds": 0,
+          "importance_norm": 0.217803,
+          "raw_attribution": 0.004807
+        }
+      ],
+      "m1_score": 0.958012,
+      "is_laundering": 1
+    },
+    {
+      "target_edge_id": 4443137,
+      "m3_score": 0.932588,
+      "subgraph_nodes": 21,
+      "subgraph_edges": 43,
+      "explain_ms": 7.6883,
+      "top_edges": [
+        {
+          "edge_id": 4443137,
+          "src_node": 7168,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662655740,
+          "rel_ts_seconds": 0,
+          "importance_norm": 1.0,
+          "raw_attribution": 0.010769
+        },
+        {
+          "edge_id": 1111844,
+          "src_node": 265214,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662076440,
+          "rel_ts_seconds": -579300,
+          "importance_norm": 0.39576,
+          "raw_attribution": 0.004262
+        },
+        {
+          "edge_id": 4443136,
+          "src_node": 7168,
+          "dst_node": 7168,
+          "timestamp_epoch": 1662655740,
+          "rel_ts_seconds": 0,
+          "importance_norm": 0.147164,
+          "raw_attribution": 0.001585
+        },
+        {
+          "edge_id": 1073379,
+          "src_node": 265214,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662072360,
+          "rel_ts_seconds": -583380,
+          "importance_norm": 0.124677,
+          "raw_attribution": 0.001343
+        },
+        {
+          "edge_id": 3859516,
+          "src_node": 152655,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662597960,
+          "rel_ts_seconds": -57780,
+          "importance_norm": 0.11662,
+          "raw_attribution": 0.001256
+        }
+      ],
+      "m1_score": 0.957732,
+      "is_laundering": 1
+    },
+    {
+      "target_edge_id": 4884509,
+      "m3_score": 0.933678,
+      "subgraph_nodes": 11,
+      "subgraph_edges": 28,
+      "explain_ms": 7.1053,
+      "top_edges": [
+        {
+          "edge_id": 4884509,
+          "src_node": 92470,
+          "dst_node": 139617,
+          "timestamp_epoch": 1662819300,
+          "rel_ts_seconds": 0,
+          "importance_norm": 1.0,
+          "raw_attribution": 0.026976
+        },
+        {
+          "edge_id": 4519580,
+          "src_node": 138862,
+          "dst_node": 139617,
+          "timestamp_epoch": 1662669780,
+          "rel_ts_seconds": -149520,
+          "importance_norm": 0.76149,
+          "raw_attribution": 0.020542
+        },
+        {
+          "edge_id": 4021556,
+          "src_node": 139617,
+          "dst_node": 330733,
+          "timestamp_epoch": 1662650520,
+          "rel_ts_seconds": -168780,
+          "importance_norm": 0.381454,
+          "raw_attribution": 0.01029
+        },
+        {
+          "edge_id": 4014122,
+          "src_node": 139617,
+          "dst_node": 330733,
+          "timestamp_epoch": 1662649200,
+          "rel_ts_seconds": -170100,
+          "importance_norm": 0.280027,
+          "raw_attribution": 0.007554
+        },
+        {
+          "edge_id": 4989477,
+          "src_node": 139617,
+          "dst_node": 330733,
+          "timestamp_epoch": 1662734460,
+          "rel_ts_seconds": -84840,
+          "importance_norm": 0.273899,
+          "raw_attribution": 0.007389
+        }
+      ],
+      "m1_score": 0.948631,
+      "is_laundering": 1
+    },
+    {
+      "target_edge_id": 4558168,
+      "m3_score": 0.934988,
+      "subgraph_nodes": 17,
+      "subgraph_edges": 29,
+      "explain_ms": 7.7644,
+      "top_edges": [
+        {
+          "edge_id": 4558168,
+          "src_node": 170521,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662741480,
+          "rel_ts_seconds": 0,
+          "importance_norm": 1.0,
+          "raw_attribution": 0.006747
+        },
+        {
+          "edge_id": 4113031,
+          "src_node": 152655,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662698220,
+          "rel_ts_seconds": -43260,
+          "importance_norm": 0.142833,
+          "raw_attribution": 0.000964
+        },
+        {
+          "edge_id": 3859516,
+          "src_node": 152655,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662597960,
+          "rel_ts_seconds": -143520,
+          "importance_norm": 0.103215,
+          "raw_attribution": 0.000696
+        },
+        {
+          "edge_id": 3859866,
+          "src_node": 152655,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662598020,
+          "rel_ts_seconds": -143460,
+          "importance_norm": 0.07996,
+          "raw_attribution": 0.000539
+        },
+        {
+          "edge_id": 4443137,
+          "src_node": 7168,
+          "dst_node": 265214,
+          "timestamp_epoch": 1662655740,
+          "rel_ts_seconds": -85740,
+          "importance_norm": 0.07687,
+          "raw_attribution": 0.000519
+        }
+      ],
+      "m1_score": 0.948159,
+      "is_laundering": 1
+    }
+  ],
+  "seed": 42,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "runtime_seconds": 32.37,
+  "scope_note": "Measured on CPU for the top 50 M1-escalated HI-Small test transactions (tau_1pct frozen on validation) using trained checkpoint m3_dt1h.pt."
+}

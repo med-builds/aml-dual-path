@@ -18,10 +18,11 @@
 | `models` | M0/M1 LightGBM (`lightgbm_common.py` shared), M2/M3 GNNs, M4 escalation fusion | `m0_baseline.py`, `m1_fast_path.py`, `gnn_models.py`, `gnn_trainer.py`, `m4_escalation.py` |
 | `eval` | PR-AUC, minority F1, Recall@1%/0.5% FPR, typology recall, equal-budget reconciliation | `metrics.py`, `equal_budget.py` |
 | `pipeline` | Shared config-driven GNN + M4 experiment pipeline, artifact naming, OOM back-off | `naming.py`, `m4_inputs.py`, `gnn_experiment.py`, `phase3_suite.py` |
-| `serving` | Phase 4 dual-path streaming: in-memory & Redis 1-hop state, Fast-Path M1, TreeSHAP explainer, FastAPI (`/score`, `/health`, `/sar/cases`), Router, Deep-Path M3 micro-batch, Redpanda & PySpark Structured Streaming, SQLite SAR queue + HTTP viewer | `contracts.py`, `state_store.py`, `redis_state_store.py`, `fast_path.py`, `shap_explainer.py`, `api.py`, `router.py`, `deep_path.py`, `transport.py`, `spark_stream.py`, `sar_store.py`, `pipeline.py` |
+| `serving` | Phase 4 dual-path streaming: in-memory & Redis 1-hop state, Fast-Path M1, TreeSHAP & M3 edge-mask explainers, FastAPI (`/score`, `/health`, `/sar/cases`), Router, Deep-Path M3 micro-batch, Redpanda & PySpark Structured Streaming, SQLite SAR queue + HTTP viewer | `contracts.py`, `state_store.py`, `redis_state_store.py`, `fast_path.py`, `shap_explainer.py`, `gnn_explainer.py`, `api.py`, `router.py`, `deep_path.py`, `transport.py`, `spark_stream.py`, `sar_store.py`, `pipeline.py` |
+| `training` | Local MLflow SQLite experiment tracking & read-back verification | `tracking.py` |
 | `utils` | Provenance (hardware/seed/runtime), seeding, structured logging | `provenance.py`, `seeding.py`, `logging_utils.py` |
 
-`scripts/` are thin experiment drivers over `aml_dual_path.pipeline` and `aml_dual_path.serving`; `kaggle/` holds the self-contained free Kaggle T4 bundle for the 10 Medium GNN configs (see [docs/kaggle_runbook.md](docs/kaggle_runbook.md)).
+`scripts/` are thin experiment drivers over `aml_dual_path.pipeline` and `aml_dual_path.serving`; `kaggle/` holds the self-contained free Kaggle T4 bundle for the 10 Medium GNN configs and the 1-epoch VRAM probe (`kaggle/measure_medium_vram.py`, see [docs/kaggle_runbook.md](docs/kaggle_runbook.md)).
 
 ### Data flow
 
@@ -33,13 +34,13 @@ flowchart LR
     SAN --> G[graph: ports + time-sorted CSR]
     F1 --> M01[models: M0 / M1 LightGBM]
     G --> S[graph.sampler: Δt-safe k-hop]
-    S --> M23[models: M2 GIN / M3 Multi-GNN]
+    S --> M23[models: M2 GIN / M3 GINE & PNA]
     M01 --> M4[models.m4_escalation: top-K fusion]
     M23 --> M4
-    M01 --> EV[eval + pipeline + reports/*.json]
+    M01 --> EV[eval + pipeline + training.tracking MLflow]
     M23 --> EV
     M4 --> EV
-    M01 --> SRV[serving: Redpanda -> PySpark -> Redis + M1 + TreeSHAP -> FastAPI / M3 Micro-Batch -> SAR Queue/UI]
+    M01 --> SRV[serving: Redpanda -> PySpark -> Redis + M1 + TreeSHAP -> FastAPI / M3 + Edge Masks -> SAR Queue/UI]
     M23 --> SRV
 ```
 
@@ -49,7 +50,7 @@ Budget & threshold calibration semantics: [docs/budget_semantics.md](docs/budget
 ## Reproducing CPU Results (Exact Commands)
 
 ```bash
-# 0. Install environment (include --extra serving for FastAPI, Redis, PySpark, SHAP)
+# 0. Install environment (include --extra serving for FastAPI, Redis, PySpark, SHAP, MLflow)
 uv sync --extra serving
 
 # 1. Phase 1: Sanitized chronological 60/20/20 splits, 9-bucket reconciliation, and M0/M0-NoFormat
@@ -60,20 +61,25 @@ uv run python scripts/run_phase2_m1.py --dataset HI-Small
 uv run python scripts/run_phase2_m1.py --dataset HI-Medium
 uv run python scripts/run_phase2_m1.py --dataset LI-Medium
 
-# 3. Equal-Budget (eq12: 12 epochs, neg_ratio=20) HI-Small Multi-Seed GNN & M4 Suite (seeds 42/43/44)
+# 3. Equal-Budget (eq12) HI-Small Multi-Seed GNN & M4 Suite (seeds 42/43/44) + PNA backbone ablation
 uv run python scripts/run_eq12_multiseed.py --seeds 42 43 44 --skip-existing
+uv run python scripts/run_pna_experiment.py --phase train --epochs 12 --neg-ratio 20 --seed 42
+uv run python scripts/run_pna_experiment.py --phase eval
 
-# 4. Stratified Paired Bootstrap 95% CIs (n_boot=500, seed=42) for M2/M3 and M4 eq12
+# 4. Stratified Paired Bootstrap 95% CIs (n_boot=500, seed=42) + Medium structural gating
 uv run python scripts/run_eq12_bootstrap_ci.py --n-boot 500 --seed 42
 uv run python scripts/run_m4_bootstrap_ci.py --n-boot 500 --seed 42
+uv run python scripts/run_medium_structural_gating.py --datasets HI-Medium LI-Medium
 
 # 5. Clean steady-state p95 latency re-measure for HI-Small M0-NoFormat
 uv run python scripts/remeasure_m0_no_format_latency.py --seed 42
 
-# 6. Phase 4 Dual-Path Streaming (CPU): load test, 7-day concordance, SHAP, Redpanda+Redis+PySpark, FastAPI
+# 6. Phase 4 Streaming, Explainability (SHAP + GNN edge masks), and local MLflow tracking
 uv run python scripts/run_phase4_loadtest.py --warmup-events 5000 --replay-events 10000
 uv run python scripts/run_phase4_7d_concordance.py --eval-events 10000
 uv run python scripts/run_phase4_shap_benchmark.py --eval-events 1000
+uv run python scripts/run_phase4_gnn_explain.py --n-cases 50
+uv run python scripts/log_mlflow_runs.py   # local sqlite:///mlflow.db (gitignored)
 docker compose up -d redpanda redis && uv run python scripts/run_phase4_spark_stream.py --replay-events 2000 && docker compose down
 REDIS_URL=redis://localhost:6379/0 uv run uvicorn aml_dual_path.serving.api:create_default_app --factory --host 0.0.0.0 --port 8000
 

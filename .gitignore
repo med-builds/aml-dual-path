@@ -12,6 +12,7 @@ build/
 data/raw/
 data/processed/
 mlruns/
+mlflow.db
 *.csv
 *.parquet
 *.zip

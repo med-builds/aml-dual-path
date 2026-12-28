@@ -236,6 +236,36 @@ Executed via [`scripts/run_eq12_multiseed.py`](../scripts/run_eq12_multiseed.py)
 
 *Multi-seed verdict:* (1) Averaging over 3 seeds resolves the single-seed `M2` vs. `M3(Δt=0)` PR-AUC inversion: **`M3(Δt=0)` beats `M2` on all four metrics** (`PR-AUC 0.3350 vs. 0.3233`, `F1 0.4317 vs. 0.3957`, `oracle Rec@1%FPR 0.7148 vs. 0.6573` [+5.75 pp], `Rec@0.5%FPR 0.6795 vs. 0.5830` [+9.65 pp]). (2) Standalone `M3` mean PR-AUC (`0.3350 → 0.3828 → 0.3899`) and Minority F1 (`0.4317 → 0.4646 → 0.4668`) increase monotonically with observation delay, while `Δt=1h` peaks on low-FPR recall (`oracle 0.7361 ± 0.0085`). (3) Dual-path `M4` fusion cuts cross-seed PR-AUC variance by **10×–15×** (`std = 0.0021–0.0048` vs. `0.039–0.067` for standalone GNNs), with **`Δt=1h`** achieving the best mean dual-path PR-AUC (`0.5215` at `1.34%` escalation; `0.5286` at full fusion) at 24× lower observation delay than `Δt=24h`.
 
+#### PNA vs. GINE Backbone Ablation (`HI-Small`, `Δt=1h`, `eq12`, `seed=42`, CPU)
+
+Implemented `PNADirectedConv` (`mean/max/min/std` × `identity/amplification/attenuation` scalers) inside [`DirectedMultiGNN`](../src/aml_dual_path/models/gnn_models.py) and trained under the exact `eq12` budget via [`scripts/run_pna_experiment.py`](../scripts/run_pna_experiment.py) ([`reports/phase2/pna_results.json`](../reports/phase2/pna_results.json)):
+
+| Backbone (`HI-Small`, `Δt=1h`, `12 ep`, `seed=42`) | Best Ep | Test PR-AUC | Minority F1 | Rec@1%FPR (Cal / Ora) | Actual FPR @1% | Rec@0.5%FPR | p95 | Train | Peak VRAM |
+|---|---:|---:|---:|---|---:|---:|---:|---:|---|
+| `M3-MultiGNN` (`GINE`, `eq12`) | 7/12 | `0.3060` | `0.4298` | `0.7865 / 0.7288` | `1.838%` | `0.6885` | `4.160 ms` | `241.1 s` | `null` (CPU) |
+| **`M3-PNA-MultiGNN` (`PNA`, `eq12`)** | 10/12 | **`0.4463`** (`+0.1402`) | **`0.5210`** (`+0.0912`) | **`0.8145 / 0.7699`** | **`1.599%`** | **`0.7314`** | `6.052 ms` | `495.5 s` | `null` (CPU) |
+
+*Scope note:* Single-seed (`seed=42`) CPU ablation on `HI-Small`; Medium PNA runs and CUDA peak VRAM remain unmeasured on this CPU-only VM (`gnn_trainer.py` now logs `torch.cuda.max_memory_allocated()` automatically on CUDA, and [`kaggle/measure_medium_vram.py`](../kaggle/measure_medium_vram.py) is ready for a 1-epoch Kaggle T4 VRAM probe).
+
+#### Medium-Scale Structural vs. Top-K vs. Hybrid Escalation Gating (`HI-Medium` 6.38M & `LI-Medium` 6.25M Test Splits)
+
+Computed on 100% of chronological test splits from saved `m1_{val,test}_scores.npy` + `features_1hop.parquet` via [`scripts/run_medium_structural_gating.py`](../scripts/run_medium_structural_gating.py) ([`HI-Medium/structural_gating_m1_analysis.json`](../reports/phase3/HI-Medium/structural_gating_m1_analysis.json), [`LI-Medium/structural_gating_m1_analysis.json`](../reports/phase3/LI-Medium/structural_gating_m1_analysis.json)):
+
+| Dataset (`Test Edges`, `Illicit`) | Policy | Nominal $K$ | **Actual Esc. Rate** | Illicit Capture | Esc. Precision | Lift vs. Base Rate |
+|---|---|---:|---:|---:|---:|---:|
+| **HI-Medium** (`6,378,251`, `6,559`) | `topk_1pct` | `1%` | **`0.86%`** | **`74.60%`** | **`8.876%`** | **`86.3×`** |
+| **HI-Medium** | `structural_1pct` | `1%` | `2.03%` | `2.71%` | `0.137%` | `1.3×` |
+| **HI-Medium** | `hybrid_1pct` | `1%` | `1.74%` | `68.43%` | `4.050%` | `39.4×` |
+| **HI-Medium** | `topk_5pct` / `structural_5pct` / `hybrid_5pct` | `5%` | `5.27%` / `6.00%` / `6.35%` | `88.64%` / `9.61%` / `89.34%` | `1.728%` / `0.165%` / `1.446%` | `16.8×` / `1.6×` / `14.1×` |
+| **HI-Medium** | `structural_rule_trigger` | — | `65.39%` | `74.80%` | `0.118%` | `1.1×` |
+| **LI-Medium** (`6,250,023`, `3,013`) | `topk_1pct` | `1%` | **`0.80%`** | **`51.24%`** | **`3.083%`** | **`64.0×`** |
+| **LI-Medium** | `structural_1pct` | `1%` | `1.98%` | `5.84%` | `0.142%` | `3.0×` |
+| **LI-Medium** | `hybrid_1pct` | `1%` | `1.67%` | `41.92%` | `1.211%` | `25.1×` |
+| **LI-Medium** | `topk_5pct` / `structural_5pct` / `hybrid_5pct` | `5%` | `4.59%` / `5.99%` / `6.20%` | `75.21%` / `18.02%` / `78.63%` | `0.791%` / `0.145%` / `0.611%` | `16.4×` / `3.0×` / `12.7×` |
+| **LI-Medium** | `structural_rule_trigger` | — | `65.27%` | `73.81%` | `0.054%` | `1.1×` |
+
+*Honest scope:* M1 + structural escalation capture/precision/lift is measured on 100% of Medium test splits; **M3-fused Medium PR-AUC/F1 frontiers remain unmeasured** until Kaggle T4 produces `m3_dt1h_{val,test}_scores.npy` (re-running `scripts/run_medium_structural_gating.py` then computes them automatically).
+
 ---
 
 ## 5. Measured 32M-Edge Benchmark & GPU Requirement Gate

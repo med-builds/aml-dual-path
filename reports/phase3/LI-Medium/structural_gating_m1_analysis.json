@@ -1,0 +1,303 @@
+{
+  "dataset": "LI-Medium",
+  "test_edges": 6250023,
+  "test_illicit": 3013,
+  "test_base_rate": 0.000482,
+  "saved_inputs_verified": {
+    "m1_val_scores": "data/processed/LI-Medium/m1_val_scores.npy",
+    "m1_test_scores": "data/processed/LI-Medium/m1_test_scores.npy",
+    "features_1hop": "data/processed/LI-Medium/features_1hop.parquet",
+    "m3_dt1h_scores_present": false
+  },
+  "m3_fused_metrics_status": "unmeasured \u2014 Medium m3_dt1h_{val,test}_scores.npy are not present on this CPU VM; run Kaggle T4 Route A notebook (kaggle/aml_dual_path_medium_gnn.ipynb) to generate Medium M3 scores and full M4 structural/hybrid PR-AUC/F1 frontiers.",
+  "escalation_gating_policies": [
+    {
+      "policy": "topk_1pct",
+      "nominal_budget": 0.01,
+      "escalated_count": 50074,
+      "actual_escalation_rate": 0.008012,
+      "illicit_captured": 1544,
+      "illicit_capture_recall": 0.5124,
+      "escalation_precision": 0.030834,
+      "lift_over_base_rate": 63.96,
+      "typology_capture_recall": {
+        "FAN-IN": 0.987,
+        "FAN-OUT": 0.956,
+        "CYCLE": 0.9623,
+        "SCATTER-GATHER": 0.9529,
+        "GATHER-SCATTER": 0.9651,
+        "RANDOM": 1.0,
+        "BIPARTITE": 0.9659,
+        "STACK": 0.9508,
+        "UNASSIGNED": 0.3593
+      }
+    },
+    {
+      "policy": "structural_1pct",
+      "nominal_budget": 0.01,
+      "escalated_count": 123637,
+      "actual_escalation_rate": 0.019782,
+      "illicit_captured": 176,
+      "illicit_capture_recall": 0.0584,
+      "escalation_precision": 0.001424,
+      "lift_over_base_rate": 2.95,
+      "typology_capture_recall": {
+        "FAN-IN": 0.0,
+        "FAN-OUT": 0.0,
+        "CYCLE": 0.0,
+        "SCATTER-GATHER": 0.0052,
+        "GATHER-SCATTER": 0.0116,
+        "RANDOM": 0.0,
+        "BIPARTITE": 0.0,
+        "STACK": 0.0,
+        "UNASSIGNED": 0.0774
+      }
+    },
+    {
+      "policy": "hybrid_1pct",
+      "nominal_budget": 0.01,
+      "escalated_count": 104318,
+      "actual_escalation_rate": 0.016691,
+      "illicit_captured": 1263,
+      "illicit_capture_recall": 0.4192,
+      "escalation_precision": 0.012107,
+      "lift_over_base_rate": 25.11,
+      "typology_capture_recall": {
+        "FAN-IN": 0.9351,
+        "FAN-OUT": 0.8681,
+        "CYCLE": 0.8868,
+        "SCATTER-GATHER": 0.9162,
+        "GATHER-SCATTER": 0.9186,
+        "RANDOM": 0.9643,
+        "BIPARTITE": 0.8636,
+        "STACK": 0.8689,
+        "UNASSIGNED": 0.2557
+      }
+    },
+    {
+      "policy": "topk_5pct",
+      "nominal_budget": 0.05,
+      "escalated_count": 286663,
+      "actual_escalation_rate": 0.045866,
+      "illicit_captured": 2266,
+      "illicit_capture_recall": 0.7521,
+      "escalation_precision": 0.007905,
+      "lift_over_base_rate": 16.4,
+      "typology_capture_recall": {
+        "FAN-IN": 1.0,
+        "FAN-OUT": 1.0,
+        "CYCLE": 1.0,
+        "SCATTER-GATHER": 0.9948,
+        "GATHER-SCATTER": 1.0,
+        "RANDOM": 1.0,
+        "BIPARTITE": 1.0,
+        "STACK": 1.0,
+        "UNASSIGNED": 0.6683
+      }
+    },
+    {
+      "policy": "structural_5pct",
+      "nominal_budget": 0.05,
+      "escalated_count": 374071,
+      "actual_escalation_rate": 0.059851,
+      "illicit_captured": 543,
+      "illicit_capture_recall": 0.1802,
+      "escalation_precision": 0.001452,
+      "lift_over_base_rate": 3.01,
+      "typology_capture_recall": {
+        "FAN-IN": 0.013,
+        "FAN-OUT": 0.022,
+        "CYCLE": 0.0,
+        "SCATTER-GATHER": 0.0052,
+        "GATHER-SCATTER": 0.0233,
+        "RANDOM": 0.0,
+        "BIPARTITE": 0.0,
+        "STACK": 0.0328,
+        "UNASSIGNED": 0.237
+      }
+    },
+    {
+      "policy": "hybrid_5pct",
+      "nominal_budget": 0.05,
+      "escalated_count": 387491,
+      "actual_escalation_rate": 0.061998,
+      "illicit_captured": 2369,
+      "illicit_capture_recall": 0.7863,
+      "escalation_precision": 0.006114,
+      "lift_over_base_rate": 12.68,
+      "typology_capture_recall": {
+        "FAN-IN": 1.0,
+        "FAN-OUT": 1.0,
+        "CYCLE": 1.0,
+        "SCATTER-GATHER": 0.9948,
+        "GATHER-SCATTER": 1.0,
+        "RANDOM": 1.0,
+        "BIPARTITE": 1.0,
+        "STACK": 1.0,
+        "UNASSIGNED": 0.7141
+      }
+    },
+    {
+      "policy": "topk_10pct",
+      "nominal_budget": 0.1,
+      "escalated_count": 594151,
+      "actual_escalation_rate": 0.095064,
+      "illicit_captured": 2730,
+      "illicit_capture_recall": 0.9061,
+      "escalation_precision": 0.004595,
+      "lift_over_base_rate": 9.53,
+      "typology_capture_recall": {
+        "FAN-IN": 1.0,
+        "FAN-OUT": 1.0,
+        "CYCLE": 1.0,
+        "SCATTER-GATHER": 1.0,
+        "GATHER-SCATTER": 1.0,
+        "RANDOM": 1.0,
+        "BIPARTITE": 1.0,
+        "STACK": 1.0,
+        "UNASSIGNED": 0.8742
+      }
+    },
+    {
+      "policy": "structural_10pct",
+      "nominal_budget": 0.1,
+      "escalated_count": 764169,
+      "actual_escalation_rate": 0.122267,
+      "illicit_captured": 947,
+      "illicit_capture_recall": 0.3143,
+      "escalation_precision": 0.001239,
+      "lift_over_base_rate": 2.57,
+      "typology_capture_recall": {
+        "FAN-IN": 0.1039,
+        "FAN-OUT": 0.0549,
+        "CYCLE": 0.0566,
+        "SCATTER-GATHER": 0.0628,
+        "GATHER-SCATTER": 0.093,
+        "RANDOM": 0.0536,
+        "BIPARTITE": 0.0795,
+        "STACK": 0.0738,
+        "UNASSIGNED": 0.3966
+      }
+    },
+    {
+      "policy": "hybrid_10pct",
+      "nominal_budget": 0.1,
+      "escalated_count": 587017,
+      "actual_escalation_rate": 0.093922,
+      "illicit_captured": 2696,
+      "illicit_capture_recall": 0.8948,
+      "escalation_precision": 0.004593,
+      "lift_over_base_rate": 9.53,
+      "typology_capture_recall": {
+        "FAN-IN": 1.0,
+        "FAN-OUT": 1.0,
+        "CYCLE": 1.0,
+        "SCATTER-GATHER": 0.9948,
+        "GATHER-SCATTER": 1.0,
+        "RANDOM": 1.0,
+        "BIPARTITE": 1.0,
+        "STACK": 1.0,
+        "UNASSIGNED": 0.8595
+      }
+    },
+    {
+      "policy": "topk_20pct",
+      "nominal_budget": 0.2,
+      "escalated_count": 1484031,
+      "actual_escalation_rate": 0.237444,
+      "illicit_captured": 3012,
+      "illicit_capture_recall": 0.9997,
+      "escalation_precision": 0.00203,
+      "lift_over_base_rate": 4.21,
+      "typology_capture_recall": {
+        "FAN-IN": 1.0,
+        "FAN-OUT": 1.0,
+        "CYCLE": 1.0,
+        "SCATTER-GATHER": 1.0,
+        "GATHER-SCATTER": 1.0,
+        "RANDOM": 1.0,
+        "BIPARTITE": 1.0,
+        "STACK": 1.0,
+        "UNASSIGNED": 0.9996
+      }
+    },
+    {
+      "policy": "structural_20pct",
+      "nominal_budget": 0.2,
+      "escalated_count": 1529255,
+      "actual_escalation_rate": 0.24468,
+      "illicit_captured": 1380,
+      "illicit_capture_recall": 0.458,
+      "escalation_precision": 0.000902,
+      "lift_over_base_rate": 1.87,
+      "typology_capture_recall": {
+        "FAN-IN": 0.2857,
+        "FAN-OUT": 0.2418,
+        "CYCLE": 0.4151,
+        "SCATTER-GATHER": 0.356,
+        "GATHER-SCATTER": 0.2558,
+        "RANDOM": 0.3036,
+        "BIPARTITE": 0.1818,
+        "STACK": 0.2869,
+        "UNASSIGNED": 0.514
+      }
+    },
+    {
+      "policy": "hybrid_20pct",
+      "nominal_budget": 0.2,
+      "escalated_count": 922229,
+      "actual_escalation_rate": 0.147556,
+      "illicit_captured": 2946,
+      "illicit_capture_recall": 0.9778,
+      "escalation_precision": 0.003194,
+      "lift_over_base_rate": 6.63,
+      "typology_capture_recall": {
+        "FAN-IN": 1.0,
+        "FAN-OUT": 1.0,
+        "CYCLE": 1.0,
+        "SCATTER-GATHER": 1.0,
+        "GATHER-SCATTER": 1.0,
+        "RANDOM": 1.0,
+        "BIPARTITE": 1.0,
+        "STACK": 1.0,
+        "UNASSIGNED": 0.9702
+      }
+    },
+    {
+      "policy": "structural_rule_trigger",
+      "nominal_budget": null,
+      "escalated_count": 4079518,
+      "actual_escalation_rate": 0.65272,
+      "illicit_captured": 2224,
+      "illicit_capture_recall": 0.7381,
+      "escalation_precision": 0.000545,
+      "lift_over_base_rate": 1.13,
+      "typology_capture_recall": {
+        "FAN-IN": 0.6364,
+        "FAN-OUT": 0.7582,
+        "CYCLE": 0.8113,
+        "SCATTER-GATHER": 0.8534,
+        "GATHER-SCATTER": 0.686,
+        "RANDOM": 0.8214,
+        "BIPARTITE": 0.5795,
+        "STACK": 0.6475,
+        "UNASSIGNED": 0.7403
+      }
+    }
+  ],
+  "m4_fused_frontier_dt1h": null,
+  "hardware": {
+    "os": "Linux-6.18.65-x86_64-with-glibc2.39",
+    "arch": "x86_64",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "cpu_count_logical": 4,
+    "ram_total_gb": 15.64,
+    "device": "cpu",
+    "gpu": "none (CPU-only)",
+    "python": "3.12.16",
+    "torch": "2.8.0+cpu",
+    "lightgbm": "4.7.0"
+  },
+  "runtime_seconds": 33.86,
+  "scope_note": "100% full chronological test split gating evaluation using validation-frozen thresholds (zero leakage). Reports escalation rates, illicit capture recall, precision, lift, and 9-bucket typology capture. Full M4 fused PR-AUC/F1 requires Kaggle T4 M3 Medium scores."
+}

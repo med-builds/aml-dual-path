@@ -103,13 +103,80 @@ class PortEncoder(nn.Module):
         return torch.cat([self.out_emb(op_clamped), self.in_emb(ip_clamped), cont], dim=-1)
 
 
+class PNADirectedConv(nn.Module):
+    """Edge-conditioned PNA message-passing layer (Corso et al., NeurIPS 2020).
+
+    Combines 4 aggregators (``mean``, ``max``, ``min``, ``std``) with 3 degree scalers
+    (``identity``, ``amplification``, ``attenuation``) over directed multigraph messages.
+
+    Complexity per layer:
+    - Time: O(|E| · H) vectorized scatter operations (zero Python loops over edges).
+    - Space: O(|V| · 12H + |E| · H).
+    """
+
+    def __init__(self, hidden_dim: int, dropout: float = 0.1) -> None:
+        super().__init__()
+        self.hidden_dim = hidden_dim
+        self.proj = nn.Sequential(
+            nn.Linear(hidden_dim * 12, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.ReLU(),
+            nn.Dropout(dropout),
+        )
+
+    def forward(
+        self, h: torch.Tensor, edge_index: torch.Tensor, edge_emb: torch.Tensor
+    ) -> torch.Tensor:
+        num_nodes, dim = h.shape
+        device, dtype = h.device, h.dtype
+        src, dst = edge_index[0], edge_index[1]
+        if src.numel() == 0:
+            return torch.zeros((num_nodes, dim), device=device, dtype=dtype)
+
+        msg = torch.relu(h[src] + edge_emb)
+        deg = torch.zeros(num_nodes, device=device, dtype=dtype)
+        deg.scatter_add_(0, dst, torch.ones(dst.shape[0], device=device, dtype=dtype))
+        deg_safe = deg.clamp(min=1.0).unsqueeze(-1)
+        has_msg = (deg > 0).unsqueeze(-1)
+
+        idx = dst.unsqueeze(-1).expand(-1, dim)
+        sum_agg = torch.zeros((num_nodes, dim), device=device, dtype=dtype)
+        sum_agg.scatter_add_(0, idx, msg)
+        mean_agg = sum_agg / deg_safe
+
+        sq_sum = torch.zeros((num_nodes, dim), device=device, dtype=dtype)
+        sq_sum.scatter_add_(0, idx, msg * msg)
+        var = (sq_sum / deg_safe - mean_agg * mean_agg).clamp(min=1e-6)
+        std_agg = torch.where(has_msg, torch.sqrt(var), torch.zeros_like(var))
+
+        max_init = torch.full((num_nodes, dim), float("-inf"), device=device, dtype=dtype)
+        max_agg = max_init.index_reduce(0, dst, msg, reduce="amax", include_self=True)
+        max_agg = torch.where(has_msg, max_agg, torch.zeros_like(max_agg))
+
+        min_init = torch.full((num_nodes, dim), float("inf"), device=device, dtype=dtype)
+        min_agg = min_init.index_reduce(0, dst, msg, reduce="amin", include_self=True)
+        min_agg = torch.where(has_msg, min_agg, torch.zeros_like(min_agg))
+
+        aggs = torch.cat([mean_agg, max_agg, min_agg, std_agg], dim=-1)
+        log_deg = torch.log1p(deg).unsqueeze(-1)
+        nonzero_log = log_deg[deg > 0]
+        avg_log_deg = nonzero_log.mean().clamp(min=1e-6) if nonzero_log.numel() > 0 else 1.0
+        amp = log_deg / avg_log_deg
+        att = torch.where(has_msg, avg_log_deg / log_deg.clamp(min=1e-6), torch.zeros_like(log_deg))
+        scaled = torch.cat([aggs, aggs * amp, aggs * att], dim=-1)
+        return self.proj(scaled)
+
+
 class DirectedMultiGNN(nn.Module):
     """M3: Provably expressive Directed-Multigraph GNN (Egressy et al., AAAI 2024).
 
     Implements all three adaptations:
-      1. Reverse Message Passing (distinct forward and reverse GINEConv weights per layer)
+      1. Reverse Message Passing (distinct forward and reverse conv weights per layer)
       2. Bidirectional Directed Multigraph Port Numbering (attached to both incident ends)
       3. Ego-IDs (distinguishing seed endpoints from sampled neighborhood nodes)
+
+    Supports ``backbone="gine"`` (default) or ``backbone="pna"`` (Principal Neighbourhood
+    Aggregation with mean/max/min/std + identity/amplification/attenuation scalers).
     """
 
     def __init__(
@@ -118,9 +185,13 @@ class DirectedMultiGNN(nn.Module):
         hidden_dim: int = 64,
         num_layers: int = 2,
         dropout: float = 0.1,
+        backbone: str = "gine",
     ) -> None:
         super().__init__()
+        if backbone not in ("gine", "pna"):
+            raise ValueError(f"Unsupported backbone '{backbone}', expected 'gine' or 'pna'")
         self.hidden_dim = hidden_dim
+        self.backbone = backbone
         # Node input: [constant 1.0, ego_id]
         self.node_init = nn.Sequential(
             nn.Linear(2, hidden_dim),
@@ -139,16 +210,22 @@ class DirectedMultiGNN(nn.Module):
         self.fusions = nn.ModuleList()
         self.norms = nn.ModuleList()
         for _ in range(num_layers):
-            self.fwd_convs.append(
-                GINEConv(
-                    _make_mlp(hidden_dim, hidden_dim, hidden_dim, dropout), edge_dim=hidden_dim
+            if backbone == "pna":
+                self.fwd_convs.append(PNADirectedConv(hidden_dim, dropout))
+                self.rev_convs.append(PNADirectedConv(hidden_dim, dropout))
+            else:
+                self.fwd_convs.append(
+                    GINEConv(
+                        _make_mlp(hidden_dim, hidden_dim, hidden_dim, dropout),
+                        edge_dim=hidden_dim,
+                    )
                 )
-            )
-            self.rev_convs.append(
-                GINEConv(
-                    _make_mlp(hidden_dim, hidden_dim, hidden_dim, dropout), edge_dim=hidden_dim
+                self.rev_convs.append(
+                    GINEConv(
+                        _make_mlp(hidden_dim, hidden_dim, hidden_dim, dropout),
+                        edge_dim=hidden_dim,
+                    )
                 )
-            )
             self.fusions.append(nn.Linear(hidden_dim * 3, hidden_dim))
             self.norms.append(nn.LayerNorm(hidden_dim))
 

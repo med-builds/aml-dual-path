@@ -123,6 +123,29 @@ def _measure_single_event_latency(
     return np.asarray(latencies_ms, dtype=np.float64)
 
 
+def _reset_vram_stats(device: str) -> None:
+    """Reset PyTorch CUDA peak memory trackers when running on a CUDA device."""
+    if device.startswith("cuda") and torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+
+
+def _read_vram_stats(device: str) -> dict[str, float | str | None]:
+    """Read peak GPU VRAM in MB, or report null with explicit CPU note when no CUDA."""
+    if device.startswith("cuda") and torch.cuda.is_available():
+        alloc_mb = torch.cuda.max_memory_allocated() / (1024.0 * 1024.0)
+        res_mb = torch.cuda.max_memory_reserved() / (1024.0 * 1024.0)
+        return {
+            "peak_vram_mb": round(float(alloc_mb), 1),
+            "peak_vram_reserved_mb": round(float(res_mb), 1),
+            "vram_note": f"measured via torch.cuda.max_memory_allocated on {device}",
+        }
+    return {
+        "peak_vram_mb": None,
+        "peak_vram_reserved_mb": None,
+        "vram_note": f"device={device}; CUDA unavailable (CPU-only run)",
+    }
+
+
 def _build_gnn_model(
     model_type: str,
     edge_in_dim: int,
@@ -133,7 +156,7 @@ def _build_gnn_model(
     include_payment_format: bool,
     device: str,
 ) -> tuple[nn.Module, str]:
-    """Instantiate M2 (VanillaGIN) or M3 (DirectedMultiGNN) and return ``(model, model_name)``."""
+    """Instantiate M2 (VanillaGIN), M3 (GINE), or M3_PNA (PNA) and return ``(model, name)``."""
     if model_type == "M2":
         model: nn.Module = VanillaGIN(
             edge_in_dim=edge_in_dim,
@@ -143,16 +166,19 @@ def _build_gnn_model(
         ).to(device)
         suffix = "" if delta_t_seconds == 0 else f"-dt{delta_t_label(delta_t_seconds)}"
         return model, f"M2-VanillaGIN{suffix}"
-    if model_type == "M3":
+    if model_type in ("M3", "M3_PNA"):
+        backbone = "pna" if model_type == "M3_PNA" else "gine"
         model = DirectedMultiGNN(
             edge_in_dim=edge_in_dim,
             hidden_dim=hidden_dim,
             num_layers=num_layers,
             dropout=dropout,
+            backbone=backbone,
         ).to(device)
         fmt_tag = "" if include_payment_format else "-NoFormat"
-        return model, f"M3-MultiGNN{fmt_tag}-dt{delta_t_label(delta_t_seconds)}"
-    raise ValueError(f"Unsupported model_type '{model_type}', expected 'M2' or 'M3'")
+        prefix = "M3-PNA-MultiGNN" if backbone == "pna" else "M3-MultiGNN"
+        return model, f"{prefix}{fmt_tag}-dt{delta_t_label(delta_t_seconds)}"
+    raise ValueError(f"Unsupported model_type '{model_type}', expected 'M2', 'M3', or 'M3_PNA'")
 
 
 def train_and_evaluate_gnn(
@@ -179,14 +205,15 @@ def train_and_evaluate_gnn(
     save_val_scores_path: str | Path | None = None,
     save_checkpoint_path: str | Path | None = None,
 ) -> dict:
-    """Train M2 (VanillaGIN) or M3 (DirectedMultiGNN) and evaluate on full chronological val/test."""
-    if model_type not in ("M2", "M3"):
-        raise ValueError(f"Unsupported model_type '{model_type}', expected 'M2' or 'M3'")
+    """Train M2 (VanillaGIN), M3 (GINE), or M3_PNA (PNA) and evaluate on chronological val/test."""
+    if model_type not in ("M2", "M3", "M3_PNA"):
+        raise ValueError(f"Unsupported model_type '{model_type}', expected 'M2', 'M3', or 'M3_PNA'")
 
     rng = seed_everything(seed)
+    _reset_vram_stats(device)
 
     t_start = time.perf_counter()
-    include_reverse = model_type == "M3"
+    include_reverse = model_type in ("M3", "M3_PNA")
     model, model_name = _build_gnn_model(
         model_type=model_type,
         edge_in_dim=graph.edge_feat_dim,
@@ -433,5 +460,6 @@ def train_and_evaluate_gnn(
                 "p99": round(float(np.percentile(lat_arr, 99)), 3),
             },
             "peak_rss_mb": round(float(peak_rss_mb), 1),
+            **_read_vram_stats(device),
         },
     }

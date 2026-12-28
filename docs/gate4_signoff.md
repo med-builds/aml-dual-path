@@ -111,6 +111,15 @@ Measured via [`scripts/run_phase4_shap_benchmark.py`](../scripts/run_phase4_shap
 | `p99` latency | `0.772 ms` | `10.048 ms` | `10.329 ms` |
 | Max additivity error `|base_value + sum(shap) − raw_margin|` | — | — | **`2.62e-14`** (`< 1e-4` on 100% of events) |
 
+### 2.7 M3 GNN Edge-Mask Attribution (`HI-Small`, `m3_dt1h.pt`)
+
+Implemented [`M3EdgeMaskExplainer`](../src/aml_dual_path/serving/gnn_explainer.py) using **single-pass gradient × edge-feature attribution** (`|sum_d (∂logit / ∂e_attr_d · e_attr_d)|` normalized to `[0, 1]`) over each escalated transaction's sampled 2-hop directed multigraph subgraph (chosen over PyG stock `GNNExplainer` because `DirectedMultiGNN` uses custom directed-multigraph dict batches with bidirectional ports/Ego-IDs/fwd+rev convs and single-pass gradients are ~100× faster). Benchmarked via [`scripts/run_phase4_gnn_explain.py`](../scripts/run_phase4_gnn_explain.py) on the top `50` M1-escalated `HI-Small` test cases ([`reports/phase4/gnn_explain_results.json`](../reports/phase4/gnn_explain_results.json)):
+- **Measured overhead (idle CPU, mean `64.0` subgraph edges, `top_k=5`):** **`p50 = 7.928 ms`**, **`p95 = 9.256 ms`**, **`mean = 8.256 ms`** per escalated case.
+
+### 2.8 Local MLflow Experiment Tracking (`sqlite:///mlflow.db`)
+
+Implemented [`MlflowTracker`](../src/aml_dual_path/training/tracking.py) and ran [`scripts/log_mlflow_runs.py`](../scripts/log_mlflow_runs.py) logging all verified M1, M2/M3 `eq12`, M3-PNA, and M4 frontier runs plus a fresh smoke verification run to local SQLite (`mlflow.db` and `mlruns/` are gitignored). Read-back verification via `mlflow.search_runs()` is saved in [`reports/phase4/mlflow_tracking_summary.json`](../reports/phase4/mlflow_tracking_summary.json) (**`2` experiments**, **`12` runs** verified).
+
 ---
 
 ## 3. Code Quality & Remaining Complexity Hotspots
