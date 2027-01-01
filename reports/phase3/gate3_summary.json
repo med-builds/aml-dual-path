@@ -1,6 +1,6 @@
 {
-  "gate": "Gate 3 (CPU Scaling Complete \u2014 Paused at GPU Requirement Gate for 32M GNN Training)",
-  "pytest_verification": "20 passed in 16.95s (0 warnings)",
+  "gate": "Gate 3 (100% Complete \u2014 CPU Fast-Path, Equal-Budget Multi-Seed, Kaggle Free Tesla T4 32M GNN Matrix, 6 Medium M4 Fused Frontiers & VRAM Verified)",
+  "pytest_verification": "81 passed, 1 deselected (92% coverage, ruff + C901<=10 clean)",
   "scaling_m0_m1_matrix": {
     "HI-Small": {
       "sanitized_rows": 5077237,
@@ -2297,6 +2297,676 @@
           "minority_f1": 0.5369928400954654,
           "recall_at_1pct_fpr": 0.7646544181977253,
           "actual_fpr_at_1pct_thresh": 0.01411705552077531
+        }
+      }
+    }
+  },
+  "medium_kaggle_t4_completion": {
+    "status": "complete (free Kaggle Tesla T4, zero paid GPU)",
+    "suite_summary_source": "reports/phase3/suite_summary.json",
+    "configs_completed": 10,
+    "vram_probe": {
+      "source_json": "reports/phase3/vram_medium.json",
+      "dataset": "HI-Medium",
+      "model_name": "M3-MultiGNN-dt1h",
+      "gpu_name": "Tesla T4",
+      "peak_vram_mb": 801.8,
+      "peak_vram_reserved_mb": 3208.0,
+      "nvidia_smi_peak_mb": 3347,
+      "peak_rss_mb": 16872.8,
+      "train_seconds": 26.34
+    },
+    "m4_fused_frontiers": {
+      "HI-Medium": {
+        "dt0": {
+          "source_json": "reports/phase3/HI-Medium/m4_frontier_dt0.json",
+          "val_calibrated_alpha_m3": 0.45,
+          "seed": 42,
+          "gpu": "Tesla T4 (14.6 GB VRAM)",
+          "policies": {
+            "M3_only_dt0": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.5557,
+              "minority_f1": 0.6017,
+              "recall_at_1pct_fpr": 0.7747,
+              "actual_fpr_at_1pct_thresh": 0.009063,
+              "oracle_test_recall_at_1pct_fpr": 0.7861,
+              "recall_at_05pct_fpr": 0.6792
+            },
+            "M1_only": {
+              "actual_escalation_rate": 0.0,
+              "escalation_capture_overall": 0.0,
+              "pr_auc": 0.5484,
+              "minority_f1": 0.5699,
+              "recall_at_1pct_fpr": 0.759,
+              "actual_fpr_at_1pct_thresh": 0.008511,
+              "oracle_test_recall_at_1pct_fpr": 0.7785,
+              "recall_at_05pct_fpr": 0.682
+            },
+            "M4_topk_1pct": {
+              "actual_escalation_rate": 0.008319,
+              "escalation_capture_overall": 0.7429,
+              "pr_auc": 0.5999,
+              "minority_f1": 0.6449,
+              "recall_at_1pct_fpr": 0.7637,
+              "actual_fpr_at_1pct_thresh": 0.008208,
+              "oracle_test_recall_at_1pct_fpr": 0.784,
+              "recall_at_05pct_fpr": 0.6897
+            },
+            "M4_structural_1pct": {
+              "actual_escalation_rate": 0.020327,
+              "escalation_capture_overall": 0.0271,
+              "pr_auc": 0.5487,
+              "minority_f1": 0.57,
+              "recall_at_1pct_fpr": 0.7585,
+              "actual_fpr_at_1pct_thresh": 0.008508,
+              "oracle_test_recall_at_1pct_fpr": 0.7783,
+              "recall_at_05pct_fpr": 0.682
+            },
+            "M4_hybrid_1pct": {
+              "actual_escalation_rate": 0.017219,
+              "escalation_capture_overall": 0.6835,
+              "pr_auc": 0.5948,
+              "minority_f1": 0.645,
+              "recall_at_1pct_fpr": 0.7587,
+              "actual_fpr_at_1pct_thresh": 0.008273,
+              "oracle_test_recall_at_1pct_fpr": 0.78,
+              "recall_at_05pct_fpr": 0.6841
+            },
+            "M4_topk_5pct": {
+              "actual_escalation_rate": 0.051053,
+              "escalation_capture_overall": 0.8829,
+              "pr_auc": 0.602,
+              "minority_f1": 0.6449,
+              "recall_at_1pct_fpr": 0.7757,
+              "actual_fpr_at_1pct_thresh": 0.008577,
+              "oracle_test_recall_at_1pct_fpr": 0.7936,
+              "recall_at_05pct_fpr": 0.6936
+            },
+            "M4_structural_5pct": {
+              "actual_escalation_rate": 0.059976,
+              "escalation_capture_overall": 0.0961,
+              "pr_auc": 0.5491,
+              "minority_f1": 0.5703,
+              "recall_at_1pct_fpr": 0.7583,
+              "actual_fpr_at_1pct_thresh": 0.008504,
+              "oracle_test_recall_at_1pct_fpr": 0.7782,
+              "recall_at_05pct_fpr": 0.6818
+            },
+            "M4_hybrid_5pct": {
+              "actual_escalation_rate": 0.063329,
+              "escalation_capture_overall": 0.8922,
+              "pr_auc": 0.6019,
+              "minority_f1": 0.6449,
+              "recall_at_1pct_fpr": 0.7757,
+              "actual_fpr_at_1pct_thresh": 0.008575,
+              "oracle_test_recall_at_1pct_fpr": 0.7934,
+              "recall_at_05pct_fpr": 0.6936
+            },
+            "M4_structural_rule_trigger": {
+              "actual_escalation_rate": 0.04488,
+              "escalation_capture_overall": 0.5008,
+              "pr_auc": 0.5764,
+              "minority_f1": 0.6092,
+              "recall_at_1pct_fpr": 0.7644,
+              "actual_fpr_at_1pct_thresh": 0.008402,
+              "oracle_test_recall_at_1pct_fpr": 0.7853,
+              "recall_at_05pct_fpr": 0.6839
+            },
+            "M4_full_fusion_100pct": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.6022,
+              "minority_f1": 0.6449,
+              "recall_at_1pct_fpr": 0.776,
+              "actual_fpr_at_1pct_thresh": 0.008582,
+              "oracle_test_recall_at_1pct_fpr": 0.7942,
+              "recall_at_05pct_fpr": 0.6939
+            }
+          }
+        },
+        "dt1h": {
+          "source_json": "reports/phase3/HI-Medium/m4_frontier_dt1h.json",
+          "val_calibrated_alpha_m3": 0.45,
+          "seed": 42,
+          "gpu": "Tesla T4 (14.6 GB VRAM)",
+          "policies": {
+            "M3_only_dt1h": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.5951,
+              "minority_f1": 0.6311,
+              "recall_at_1pct_fpr": 0.7899,
+              "actual_fpr_at_1pct_thresh": 0.007111,
+              "oracle_test_recall_at_1pct_fpr": 0.8166,
+              "recall_at_05pct_fpr": 0.7111
+            },
+            "M1_only": {
+              "actual_escalation_rate": 0.0,
+              "escalation_capture_overall": 0.0,
+              "pr_auc": 0.5484,
+              "minority_f1": 0.5699,
+              "recall_at_1pct_fpr": 0.759,
+              "actual_fpr_at_1pct_thresh": 0.008511,
+              "oracle_test_recall_at_1pct_fpr": 0.7785,
+              "recall_at_05pct_fpr": 0.682
+            },
+            "M4_topk_1pct": {
+              "actual_escalation_rate": 0.008319,
+              "escalation_capture_overall": 0.7429,
+              "pr_auc": 0.6308,
+              "minority_f1": 0.6738,
+              "recall_at_1pct_fpr": 0.7654,
+              "actual_fpr_at_1pct_thresh": 0.006505,
+              "oracle_test_recall_at_1pct_fpr": 0.7991,
+              "recall_at_05pct_fpr": 0.7004
+            },
+            "M4_structural_1pct": {
+              "actual_escalation_rate": 0.020327,
+              "escalation_capture_overall": 0.0271,
+              "pr_auc": 0.5488,
+              "minority_f1": 0.57,
+              "recall_at_1pct_fpr": 0.7588,
+              "actual_fpr_at_1pct_thresh": 0.008508,
+              "oracle_test_recall_at_1pct_fpr": 0.7783,
+              "recall_at_05pct_fpr": 0.682
+            },
+            "M4_hybrid_1pct": {
+              "actual_escalation_rate": 0.017219,
+              "escalation_capture_overall": 0.6835,
+              "pr_auc": 0.6224,
+              "minority_f1": 0.6706,
+              "recall_at_1pct_fpr": 0.7605,
+              "actual_fpr_at_1pct_thresh": 0.007279,
+              "oracle_test_recall_at_1pct_fpr": 0.7922,
+              "recall_at_05pct_fpr": 0.6875
+            },
+            "M4_topk_5pct": {
+              "actual_escalation_rate": 0.051053,
+              "escalation_capture_overall": 0.8829,
+              "pr_auc": 0.6344,
+              "minority_f1": 0.6738,
+              "recall_at_1pct_fpr": 0.7824,
+              "actual_fpr_at_1pct_thresh": 0.006495,
+              "oracle_test_recall_at_1pct_fpr": 0.8175,
+              "recall_at_05pct_fpr": 0.7057
+            },
+            "M4_structural_5pct": {
+              "actual_escalation_rate": 0.059976,
+              "escalation_capture_overall": 0.0961,
+              "pr_auc": 0.5495,
+              "minority_f1": 0.5708,
+              "recall_at_1pct_fpr": 0.7587,
+              "actual_fpr_at_1pct_thresh": 0.008488,
+              "oracle_test_recall_at_1pct_fpr": 0.7783,
+              "recall_at_05pct_fpr": 0.6818
+            },
+            "M4_hybrid_5pct": {
+              "actual_escalation_rate": 0.063329,
+              "escalation_capture_overall": 0.8922,
+              "pr_auc": 0.6343,
+              "minority_f1": 0.6738,
+              "recall_at_1pct_fpr": 0.7824,
+              "actual_fpr_at_1pct_thresh": 0.006493,
+              "oracle_test_recall_at_1pct_fpr": 0.8158,
+              "recall_at_05pct_fpr": 0.7057
+            },
+            "M4_structural_rule_trigger": {
+              "actual_escalation_rate": 0.04488,
+              "escalation_capture_overall": 0.5008,
+              "pr_auc": 0.5978,
+              "minority_f1": 0.6291,
+              "recall_at_1pct_fpr": 0.7675,
+              "actual_fpr_at_1pct_thresh": 0.007125,
+              "oracle_test_recall_at_1pct_fpr": 0.8024,
+              "recall_at_05pct_fpr": 0.6891
+            },
+            "M4_full_fusion_100pct": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.6348,
+              "minority_f1": 0.6738,
+              "recall_at_1pct_fpr": 0.7829,
+              "actual_fpr_at_1pct_thresh": 0.0065,
+              "oracle_test_recall_at_1pct_fpr": 0.8181,
+              "recall_at_05pct_fpr": 0.7062
+            }
+          }
+        },
+        "dt24h": {
+          "source_json": "reports/phase3/HI-Medium/m4_frontier_dt24h.json",
+          "val_calibrated_alpha_m3": 0.45,
+          "seed": 42,
+          "gpu": "Tesla T4 (14.6 GB VRAM)",
+          "policies": {
+            "M3_only_dt24h": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.5825,
+              "minority_f1": 0.6367,
+              "recall_at_1pct_fpr": 0.787,
+              "actual_fpr_at_1pct_thresh": 0.007146,
+              "oracle_test_recall_at_1pct_fpr": 0.8137,
+              "recall_at_05pct_fpr": 0.699
+            },
+            "M1_only": {
+              "actual_escalation_rate": 0.0,
+              "escalation_capture_overall": 0.0,
+              "pr_auc": 0.5484,
+              "minority_f1": 0.5699,
+              "recall_at_1pct_fpr": 0.759,
+              "actual_fpr_at_1pct_thresh": 0.008511,
+              "oracle_test_recall_at_1pct_fpr": 0.7785,
+              "recall_at_05pct_fpr": 0.682
+            },
+            "M4_topk_1pct": {
+              "actual_escalation_rate": 0.008319,
+              "escalation_capture_overall": 0.7429,
+              "pr_auc": 0.6319,
+              "minority_f1": 0.6735,
+              "recall_at_1pct_fpr": 0.766,
+              "actual_fpr_at_1pct_thresh": 0.006623,
+              "oracle_test_recall_at_1pct_fpr": 0.7984,
+              "recall_at_05pct_fpr": 0.7004
+            },
+            "M4_structural_1pct": {
+              "actual_escalation_rate": 0.020327,
+              "escalation_capture_overall": 0.0271,
+              "pr_auc": 0.5488,
+              "minority_f1": 0.57,
+              "recall_at_1pct_fpr": 0.7587,
+              "actual_fpr_at_1pct_thresh": 0.008507,
+              "oracle_test_recall_at_1pct_fpr": 0.7783,
+              "recall_at_05pct_fpr": 0.682
+            },
+            "M4_hybrid_1pct": {
+              "actual_escalation_rate": 0.017219,
+              "escalation_capture_overall": 0.6835,
+              "pr_auc": 0.6234,
+              "minority_f1": 0.6729,
+              "recall_at_1pct_fpr": 0.7606,
+              "actual_fpr_at_1pct_thresh": 0.007328,
+              "oracle_test_recall_at_1pct_fpr": 0.7922,
+              "recall_at_05pct_fpr": 0.6887
+            },
+            "M4_topk_5pct": {
+              "actual_escalation_rate": 0.051053,
+              "escalation_capture_overall": 0.8829,
+              "pr_auc": 0.6355,
+              "minority_f1": 0.6735,
+              "recall_at_1pct_fpr": 0.7803,
+              "actual_fpr_at_1pct_thresh": 0.006558,
+              "oracle_test_recall_at_1pct_fpr": 0.8178,
+              "recall_at_05pct_fpr": 0.7035
+            },
+            "M4_structural_5pct": {
+              "actual_escalation_rate": 0.059976,
+              "escalation_capture_overall": 0.0961,
+              "pr_auc": 0.5494,
+              "minority_f1": 0.5709,
+              "recall_at_1pct_fpr": 0.7585,
+              "actual_fpr_at_1pct_thresh": 0.008485,
+              "oracle_test_recall_at_1pct_fpr": 0.7783,
+              "recall_at_05pct_fpr": 0.6818
+            },
+            "M4_hybrid_5pct": {
+              "actual_escalation_rate": 0.063329,
+              "escalation_capture_overall": 0.8922,
+              "pr_auc": 0.6353,
+              "minority_f1": 0.6735,
+              "recall_at_1pct_fpr": 0.7803,
+              "actual_fpr_at_1pct_thresh": 0.006555,
+              "oracle_test_recall_at_1pct_fpr": 0.8161,
+              "recall_at_05pct_fpr": 0.7035
+            },
+            "M4_structural_rule_trigger": {
+              "actual_escalation_rate": 0.04488,
+              "escalation_capture_overall": 0.5008,
+              "pr_auc": 0.5982,
+              "minority_f1": 0.6296,
+              "recall_at_1pct_fpr": 0.7666,
+              "actual_fpr_at_1pct_thresh": 0.007141,
+              "oracle_test_recall_at_1pct_fpr": 0.8012,
+              "recall_at_05pct_fpr": 0.6884
+            },
+            "M4_full_fusion_100pct": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.6359,
+              "minority_f1": 0.6735,
+              "recall_at_1pct_fpr": 0.7808,
+              "actual_fpr_at_1pct_thresh": 0.006562,
+              "oracle_test_recall_at_1pct_fpr": 0.8184,
+              "recall_at_05pct_fpr": 0.7039
+            }
+          }
+        }
+      },
+      "LI-Medium": {
+        "dt0": {
+          "source_json": "reports/phase3/LI-Medium/m4_frontier_dt0.json",
+          "val_calibrated_alpha_m3": 0.4,
+          "seed": 42,
+          "gpu": "Tesla T4 (14.6 GB VRAM)",
+          "policies": {
+            "M3_only_dt0": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.0982,
+              "minority_f1": 0.1982,
+              "recall_at_1pct_fpr": 0.5546,
+              "actual_fpr_at_1pct_thresh": 0.009432,
+              "oracle_test_recall_at_1pct_fpr": 0.5672,
+              "recall_at_05pct_fpr": 0.3843
+            },
+            "M1_only": {
+              "actual_escalation_rate": 0.0,
+              "escalation_capture_overall": 0.0,
+              "pr_auc": 0.1692,
+              "minority_f1": 0.2322,
+              "recall_at_1pct_fpr": 0.5191,
+              "actual_fpr_at_1pct_thresh": 0.008015,
+              "oracle_test_recall_at_1pct_fpr": 0.5602,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_topk_1pct": {
+              "actual_escalation_rate": 0.00792,
+              "escalation_capture_overall": 0.5105,
+              "pr_auc": 0.1932,
+              "minority_f1": 0.2566,
+              "recall_at_1pct_fpr": 0.5264,
+              "actual_fpr_at_1pct_thresh": 0.007974,
+              "oracle_test_recall_at_1pct_fpr": 0.5649,
+              "recall_at_05pct_fpr": 0.4009
+            },
+            "M4_structural_1pct": {
+              "actual_escalation_rate": 0.019782,
+              "escalation_capture_overall": 0.0584,
+              "pr_auc": 0.1691,
+              "minority_f1": 0.2318,
+              "recall_at_1pct_fpr": 0.5188,
+              "actual_fpr_at_1pct_thresh": 0.008003,
+              "oracle_test_recall_at_1pct_fpr": 0.5599,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_hybrid_1pct": {
+              "actual_escalation_rate": 0.0166,
+              "escalation_capture_overall": 0.4152,
+              "pr_auc": 0.1921,
+              "minority_f1": 0.2566,
+              "recall_at_1pct_fpr": 0.5184,
+              "actual_fpr_at_1pct_thresh": 0.007831,
+              "oracle_test_recall_at_1pct_fpr": 0.5619,
+              "recall_at_05pct_fpr": 0.3916
+            },
+            "M4_topk_5pct": {
+              "actual_escalation_rate": 0.049642,
+              "escalation_capture_overall": 0.7654,
+              "pr_auc": 0.1939,
+              "minority_f1": 0.2566,
+              "recall_at_1pct_fpr": 0.5473,
+              "actual_fpr_at_1pct_thresh": 0.008228,
+              "oracle_test_recall_at_1pct_fpr": 0.5858,
+              "recall_at_05pct_fpr": 0.4009
+            },
+            "M4_structural_5pct": {
+              "actual_escalation_rate": 0.059851,
+              "escalation_capture_overall": 0.1802,
+              "pr_auc": 0.169,
+              "minority_f1": 0.2321,
+              "recall_at_1pct_fpr": 0.5184,
+              "actual_fpr_at_1pct_thresh": 0.008002,
+              "oracle_test_recall_at_1pct_fpr": 0.5599,
+              "recall_at_05pct_fpr": 0.39
+            },
+            "M4_hybrid_5pct": {
+              "actual_escalation_rate": 0.062243,
+              "escalation_capture_overall": 0.7863,
+              "pr_auc": 0.1938,
+              "minority_f1": 0.2566,
+              "recall_at_1pct_fpr": 0.5473,
+              "actual_fpr_at_1pct_thresh": 0.008227,
+              "oracle_test_recall_at_1pct_fpr": 0.5858,
+              "recall_at_05pct_fpr": 0.4009
+            },
+            "M4_structural_rule_trigger": {
+              "actual_escalation_rate": 0.04369,
+              "escalation_capture_overall": 0.392,
+              "pr_auc": 0.1745,
+              "minority_f1": 0.2421,
+              "recall_at_1pct_fpr": 0.5294,
+              "actual_fpr_at_1pct_thresh": 0.008048,
+              "oracle_test_recall_at_1pct_fpr": 0.5715,
+              "recall_at_05pct_fpr": 0.3943
+            },
+            "M4_full_fusion_100pct": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.194,
+              "minority_f1": 0.2566,
+              "recall_at_1pct_fpr": 0.5473,
+              "actual_fpr_at_1pct_thresh": 0.008228,
+              "oracle_test_recall_at_1pct_fpr": 0.5858,
+              "recall_at_05pct_fpr": 0.4009
+            }
+          }
+        },
+        "dt1h": {
+          "source_json": "reports/phase3/LI-Medium/m4_frontier_dt1h.json",
+          "val_calibrated_alpha_m3": 0.4,
+          "seed": 42,
+          "gpu": "Tesla T4 (14.6 GB VRAM)",
+          "policies": {
+            "M3_only_dt1h": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.1445,
+              "minority_f1": 0.2182,
+              "recall_at_1pct_fpr": 0.5609,
+              "actual_fpr_at_1pct_thresh": 0.006746,
+              "oracle_test_recall_at_1pct_fpr": 0.6269,
+              "recall_at_05pct_fpr": 0.3993
+            },
+            "M1_only": {
+              "actual_escalation_rate": 0.0,
+              "escalation_capture_overall": 0.0,
+              "pr_auc": 0.1692,
+              "minority_f1": 0.2322,
+              "recall_at_1pct_fpr": 0.5191,
+              "actual_fpr_at_1pct_thresh": 0.008015,
+              "oracle_test_recall_at_1pct_fpr": 0.5602,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_topk_1pct": {
+              "actual_escalation_rate": 0.00792,
+              "escalation_capture_overall": 0.5105,
+              "pr_auc": 0.2112,
+              "minority_f1": 0.2706,
+              "recall_at_1pct_fpr": 0.5277,
+              "actual_fpr_at_1pct_thresh": 0.006688,
+              "oracle_test_recall_at_1pct_fpr": 0.5891,
+              "recall_at_05pct_fpr": 0.4042
+            },
+            "M4_structural_1pct": {
+              "actual_escalation_rate": 0.019782,
+              "escalation_capture_overall": 0.0584,
+              "pr_auc": 0.169,
+              "minority_f1": 0.2318,
+              "recall_at_1pct_fpr": 0.5191,
+              "actual_fpr_at_1pct_thresh": 0.008007,
+              "oracle_test_recall_at_1pct_fpr": 0.5602,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_hybrid_1pct": {
+              "actual_escalation_rate": 0.0166,
+              "escalation_capture_overall": 0.4152,
+              "pr_auc": 0.2088,
+              "minority_f1": 0.2706,
+              "recall_at_1pct_fpr": 0.5197,
+              "actual_fpr_at_1pct_thresh": 0.007275,
+              "oracle_test_recall_at_1pct_fpr": 0.5729,
+              "recall_at_05pct_fpr": 0.3933
+            },
+            "M4_topk_5pct": {
+              "actual_escalation_rate": 0.049642,
+              "escalation_capture_overall": 0.7654,
+              "pr_auc": 0.2127,
+              "minority_f1": 0.2706,
+              "recall_at_1pct_fpr": 0.5523,
+              "actual_fpr_at_1pct_thresh": 0.006439,
+              "oracle_test_recall_at_1pct_fpr": 0.6289,
+              "recall_at_05pct_fpr": 0.4069
+            },
+            "M4_structural_5pct": {
+              "actual_escalation_rate": 0.059851,
+              "escalation_capture_overall": 0.1802,
+              "pr_auc": 0.169,
+              "minority_f1": 0.2321,
+              "recall_at_1pct_fpr": 0.5188,
+              "actual_fpr_at_1pct_thresh": 0.007993,
+              "oracle_test_recall_at_1pct_fpr": 0.5599,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_hybrid_5pct": {
+              "actual_escalation_rate": 0.062243,
+              "escalation_capture_overall": 0.7863,
+              "pr_auc": 0.2125,
+              "minority_f1": 0.2706,
+              "recall_at_1pct_fpr": 0.5523,
+              "actual_fpr_at_1pct_thresh": 0.006438,
+              "oracle_test_recall_at_1pct_fpr": 0.6269,
+              "recall_at_05pct_fpr": 0.4069
+            },
+            "M4_structural_rule_trigger": {
+              "actual_escalation_rate": 0.04369,
+              "escalation_capture_overall": 0.392,
+              "pr_auc": 0.1845,
+              "minority_f1": 0.2486,
+              "recall_at_1pct_fpr": 0.5304,
+              "actual_fpr_at_1pct_thresh": 0.006931,
+              "oracle_test_recall_at_1pct_fpr": 0.5984,
+              "recall_at_05pct_fpr": 0.4003
+            },
+            "M4_full_fusion_100pct": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.2128,
+              "minority_f1": 0.2706,
+              "recall_at_1pct_fpr": 0.5523,
+              "actual_fpr_at_1pct_thresh": 0.006439,
+              "oracle_test_recall_at_1pct_fpr": 0.6293,
+              "recall_at_05pct_fpr": 0.4069
+            }
+          }
+        },
+        "dt24h": {
+          "source_json": "reports/phase3/LI-Medium/m4_frontier_dt24h.json",
+          "val_calibrated_alpha_m3": 0.4,
+          "seed": 42,
+          "gpu": "Tesla T4 (14.6 GB VRAM)",
+          "policies": {
+            "M3_only_dt24h": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.143,
+              "minority_f1": 0.2159,
+              "recall_at_1pct_fpr": 0.5662,
+              "actual_fpr_at_1pct_thresh": 0.006838,
+              "oracle_test_recall_at_1pct_fpr": 0.6273,
+              "recall_at_05pct_fpr": 0.4029
+            },
+            "M1_only": {
+              "actual_escalation_rate": 0.0,
+              "escalation_capture_overall": 0.0,
+              "pr_auc": 0.1692,
+              "minority_f1": 0.2322,
+              "recall_at_1pct_fpr": 0.5191,
+              "actual_fpr_at_1pct_thresh": 0.008015,
+              "oracle_test_recall_at_1pct_fpr": 0.5602,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_topk_1pct": {
+              "actual_escalation_rate": 0.00792,
+              "escalation_capture_overall": 0.5105,
+              "pr_auc": 0.2119,
+              "minority_f1": 0.2657,
+              "recall_at_1pct_fpr": 0.5297,
+              "actual_fpr_at_1pct_thresh": 0.00669,
+              "oracle_test_recall_at_1pct_fpr": 0.5904,
+              "recall_at_05pct_fpr": 0.4115
+            },
+            "M4_structural_1pct": {
+              "actual_escalation_rate": 0.019782,
+              "escalation_capture_overall": 0.0584,
+              "pr_auc": 0.1691,
+              "minority_f1": 0.2318,
+              "recall_at_1pct_fpr": 0.5191,
+              "actual_fpr_at_1pct_thresh": 0.008009,
+              "oracle_test_recall_at_1pct_fpr": 0.5602,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_hybrid_1pct": {
+              "actual_escalation_rate": 0.0166,
+              "escalation_capture_overall": 0.4152,
+              "pr_auc": 0.2093,
+              "minority_f1": 0.2657,
+              "recall_at_1pct_fpr": 0.5194,
+              "actual_fpr_at_1pct_thresh": 0.00723,
+              "oracle_test_recall_at_1pct_fpr": 0.5748,
+              "recall_at_05pct_fpr": 0.3926
+            },
+            "M4_topk_5pct": {
+              "actual_escalation_rate": 0.049642,
+              "escalation_capture_overall": 0.7654,
+              "pr_auc": 0.2135,
+              "minority_f1": 0.2657,
+              "recall_at_1pct_fpr": 0.5549,
+              "actual_fpr_at_1pct_thresh": 0.006476,
+              "oracle_test_recall_at_1pct_fpr": 0.6306,
+              "recall_at_05pct_fpr": 0.4159
+            },
+            "M4_structural_5pct": {
+              "actual_escalation_rate": 0.059851,
+              "escalation_capture_overall": 0.1802,
+              "pr_auc": 0.1691,
+              "minority_f1": 0.2321,
+              "recall_at_1pct_fpr": 0.5191,
+              "actual_fpr_at_1pct_thresh": 0.007993,
+              "oracle_test_recall_at_1pct_fpr": 0.5602,
+              "recall_at_05pct_fpr": 0.3903
+            },
+            "M4_hybrid_5pct": {
+              "actual_escalation_rate": 0.062243,
+              "escalation_capture_overall": 0.7863,
+              "pr_auc": 0.2134,
+              "minority_f1": 0.2657,
+              "recall_at_1pct_fpr": 0.5549,
+              "actual_fpr_at_1pct_thresh": 0.006476,
+              "oracle_test_recall_at_1pct_fpr": 0.6283,
+              "recall_at_05pct_fpr": 0.4159
+            },
+            "M4_structural_rule_trigger": {
+              "actual_escalation_rate": 0.04369,
+              "escalation_capture_overall": 0.392,
+              "pr_auc": 0.1854,
+              "minority_f1": 0.249,
+              "recall_at_1pct_fpr": 0.5337,
+              "actual_fpr_at_1pct_thresh": 0.006917,
+              "oracle_test_recall_at_1pct_fpr": 0.6011,
+              "recall_at_05pct_fpr": 0.4006
+            },
+            "M4_full_fusion_100pct": {
+              "actual_escalation_rate": 1.0,
+              "escalation_capture_overall": 1.0,
+              "pr_auc": 0.2137,
+              "minority_f1": 0.2657,
+              "recall_at_1pct_fpr": 0.5549,
+              "actual_fpr_at_1pct_thresh": 0.006476,
+              "oracle_test_recall_at_1pct_fpr": 0.6309,
+              "recall_at_05pct_fpr": 0.4159
+            }
+          }
         }
       }
     }

@@ -2,9 +2,9 @@
 
 **Project:** Latency-Aware AML Detection via Dual-Path Big Data Feature Engineering & Directed Multigraph GNNs  
 **Repository:** `med-builds/aml-dual-path`  
-**Status:** **CPU Phase 3 & Equal-Budget Verification Complete — Medium 32M GNNs Ready for Free Kaggle T4**  
+**Status:** **100% Complete — CPU Fast-Path, Equal-Budget Multi-Seed, Kaggle Free T4 32M GNN Matrix (10 Configs + 6 M4 Frontiers) & Tesla T4 VRAM Verified**  
 **Test Suite & Coverage Verification:** See [`reports/quality/test_coverage_report.txt`](../reports/quality/test_coverage_report.txt) (`ruff` clean, regression pins passing)  
-**Machine-Readable Summary:** [`reports/phase3/gate3_summary.json`](../reports/phase3/gate3_summary.json) & [`reports/phase3_equal_budget/HI-Small/equal_budget_summary.json`](../reports/phase3_equal_budget/HI-Small/equal_budget_summary.json)
+**Machine-Readable Summary:** [`reports/phase3/gate3_summary.json`](../reports/phase3/gate3_summary.json), [`reports/phase3/suite_summary.json`](../reports/phase3/suite_summary.json), [`reports/phase3/vram_medium.json`](../reports/phase3/vram_medium.json) & [`reports/phase3_equal_budget/HI-Small/equal_budget_summary.json`](../reports/phase3_equal_budget/HI-Small/equal_budget_summary.json)
 
 ---
 
@@ -245,26 +245,34 @@ Implemented `PNADirectedConv` (`mean/max/min/std` × `identity/amplification/att
 | `M3-MultiGNN` (`GINE`, `eq12`) | 7/12 | `0.3060` | `0.4298` | `0.7865 / 0.7288` | `1.838%` | `0.6885` | `4.160 ms` | `241.1 s` | `null` (CPU) |
 | **`M3-PNA-MultiGNN` (`PNA`, `eq12`)** | 10/12 | **`0.4463`** (`+0.1402`) | **`0.5210`** (`+0.0912`) | **`0.8145 / 0.7699`** | **`1.599%`** | **`0.7314`** | `6.052 ms` | `495.5 s` | `null` (CPU) |
 
-*Scope note:* Single-seed (`seed=42`) CPU ablation on `HI-Small`; Medium PNA runs and CUDA peak VRAM remain unmeasured on this CPU-only VM (`gnn_trainer.py` now logs `torch.cuda.max_memory_allocated()` automatically on CUDA, and [`kaggle/measure_medium_vram.py`](../kaggle/measure_medium_vram.py) is ready for a 1-epoch Kaggle T4 VRAM probe).
+*Scope note:* Single-seed (`seed=42`) CPU ablation on `HI-Small`; Medium PNA runs remain unmeasured on this CPU-only VM. **Medium CUDA VRAM is now measured on Kaggle Free Tesla T4** via [`kaggle/measure_medium_vram.py`](../kaggle/measure_medium_vram.py) ([`reports/phase3/vram_medium.json`](../reports/phase3/vram_medium.json), `HI-Medium` `M3-MultiGNN-dt1h`, `bs=1024`, `eval_bs=8192`, 1 epoch): **`peak_vram_mb = 801.8 MB`** (`torch.cuda.max_memory_allocated`), **`peak_vram_reserved_mb = 3,208.0 MB`**, **`nvidia_smi_peak_mb = 3,347 MB`**, `peak_rss_mb = 16,872.8 MB`, `train_seconds = 26.34 s` — well inside the 15 GB T4 VRAM envelope.
 
-#### Medium-Scale Structural vs. Top-K vs. Hybrid Escalation Gating (`HI-Medium` 6.38M & `LI-Medium` 6.25M Test Splits)
+#### Medium-Scale Structural vs. Top-K vs. Hybrid Escalation Gating & Fused M4 Frontiers (`HI-Medium` 6.38M & `LI-Medium` 6.25M Test Splits)
 
-Computed on 100% of chronological test splits from saved `m1_{val,test}_scores.npy` + `features_1hop.parquet` via [`scripts/run_medium_structural_gating.py`](../scripts/run_medium_structural_gating.py) ([`HI-Medium/structural_gating_m1_analysis.json`](../reports/phase3/HI-Medium/structural_gating_m1_analysis.json), [`LI-Medium/structural_gating_m1_analysis.json`](../reports/phase3/LI-Medium/structural_gating_m1_analysis.json)):
+All 10 Medium GNN configs and 6 Medium `M4` dual-path frontiers (`Δt ∈ {0, 1h, 24h}`) were executed on **Kaggle Free Tesla T4** (`reports/phase3/suite_summary.json`, `reports/phase3/{HI-Medium,LI-Medium}/m4_frontier_dt{0,1h,24h}.json`) and reconciled into [`HI-Medium/structural_gating_m1_analysis.json`](../reports/phase3/HI-Medium/structural_gating_m1_analysis.json) and [`LI-Medium/structural_gating_m1_analysis.json`](../reports/phase3/LI-Medium/structural_gating_m1_analysis.json) via [`scripts/run_medium_structural_gating.py`](../scripts/run_medium_structural_gating.py).
 
-| Dataset (`Test Edges`, `Illicit`) | Policy | Nominal $K$ | **Actual Esc. Rate** | Illicit Capture | Esc. Precision | Lift vs. Base Rate |
-|---|---|---:|---:|---:|---:|---:|
-| **HI-Medium** (`6,378,251`, `6,559`) | `topk_1pct` | `1%` | **`0.86%`** | **`74.60%`** | **`8.876%`** | **`86.3×`** |
-| **HI-Medium** | `structural_1pct` | `1%` | `2.03%` | `2.71%` | `0.137%` | `1.3×` |
-| **HI-Medium** | `hybrid_1pct` | `1%` | `1.74%` | `68.43%` | `4.050%` | `39.4×` |
-| **HI-Medium** | `topk_5pct` / `structural_5pct` / `hybrid_5pct` | `5%` | `5.27%` / `6.00%` / `6.35%` | `88.64%` / `9.61%` / `89.34%` | `1.728%` / `0.165%` / `1.446%` | `16.8×` / `1.6×` / `14.1×` |
-| **HI-Medium** | `structural_rule_trigger` | — | `65.39%` | `74.80%` | `0.118%` | `1.1×` |
-| **LI-Medium** (`6,250,023`, `3,013`) | `topk_1pct` | `1%` | **`0.80%`** | **`51.24%`** | **`3.083%`** | **`64.0×`** |
-| **LI-Medium** | `structural_1pct` | `1%` | `1.98%` | `5.84%` | `0.142%` | `3.0×` |
-| **LI-Medium** | `hybrid_1pct` | `1%` | `1.67%` | `41.92%` | `1.211%` | `25.1×` |
-| **LI-Medium** | `topk_5pct` / `structural_5pct` / `hybrid_5pct` | `5%` | `4.59%` / `5.99%` / `6.20%` | `75.21%` / `18.02%` / `78.63%` | `0.791%` / `0.145%` / `0.611%` | `16.4×` / `3.0×` / `12.7×` |
-| **LI-Medium** | `structural_rule_trigger` | — | `65.27%` | `73.81%` | `0.054%` | `1.1×` |
+**Verified Fused Medium M4 Structural / Hybrid / Top-K Frontier at $\Delta t = 1\text{h}$ (100% Full Test Splits, Kaggle Tesla T4):**
 
-*Honest scope:* M1 + structural escalation capture/precision/lift is measured on 100% of Medium test splits; **M3-fused Medium PR-AUC/F1 frontiers remain unmeasured** until Kaggle T4 produces `m3_dt1h_{val,test}_scores.npy` (re-running `scripts/run_medium_structural_gating.py` then computes them automatically).
+| Dataset (`Test Edges`, `Illicit`, $\alpha_{M3}$) | Policy | **Actual Esc. Rate** | Illicit Capture | **Test PR-AUC** | **Minority F1** | Rec@1%FPR (Cal) | Actual FPR @1% | Rec@0.5%FPR |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **HI-Medium** (`6,378,251`, `6,559`, `0.45`) | `M1_only` | `0.00%` | `0.0%` | `0.5484` | `0.5699` | `0.7590` | `0.851%` | `0.6820` |
+| **HI-Medium** | `M3_only_dt1h` | `100.00%` | `100.0%` | `0.5951` | `0.6311` | `0.7899` | `0.711%` | `0.7111` |
+| **HI-Medium** | **`M4_topk_1pct`** | **`0.83%`** | **`74.3%`** | **`0.6308`** | **`0.6738`** | **`0.7654`** | `0.650%` | `0.7004` |
+| **HI-Medium** | `M4_structural_1pct` | `2.03%` | `2.7%` | `0.5488` | `0.5700` | `0.7588` | `0.851%` | `0.6820` |
+| **HI-Medium** | `M4_hybrid_1pct` | `1.72%` | `68.3%` | `0.6224` | `0.6706` | `0.7605` | `0.728%` | `0.6875` |
+| **HI-Medium** | `M4_topk_5pct` / `structural_5pct` / `hybrid_5pct` | `5.11%` / `6.00%` / `6.33%` | `88.3%` / `9.6%` / `89.2%` | `0.6344` / `0.5495` / `0.6343` | `0.6738` / `0.5708` / `0.6738` | `0.7824` / `0.7587` / `0.7824` | `0.649%` / `0.849%` / `0.649%` | `0.7057` / `0.6818` / `0.7057` |
+| **HI-Medium** | `M4_structural_rule_trigger` | `4.49%` | `50.1%` | `0.5978` | `0.6291` | `0.7675` | `0.712%` | `0.6891` |
+| **HI-Medium** | **`M4_full_fusion_100pct`** (`Δt=24h`: `0.6359`) | `100.00%` | `100.0%` | **`0.6348`** | **`0.6738`** | **`0.7829`** | `0.650%` | `0.7062` |
+| **LI-Medium** (`6,250,023`, `3,013`, `0.40`) | `M1_only` | `0.00%` | `0.0%` | `0.1692` | `0.2322` | `0.5191` | `0.802%` | `0.3903` |
+| **LI-Medium** | `M3_only_dt1h` | `100.00%` | `100.0%` | `0.1445` | `0.2182` | `0.5609` | `0.675%` | `0.3993` |
+| **LI-Medium** | **`M4_topk_1pct`** | **`0.79%`** | **`51.0%`** | **`0.2112`** | **`0.2706`** | **`0.5277`** | `0.669%` | `0.4042` |
+| **LI-Medium** | `M4_structural_1pct` | `1.98%` | `5.8%` | `0.1690` | `0.2318` | `0.5191` | `0.801%` | `0.3903` |
+| **LI-Medium** | `M4_hybrid_1pct` | `1.66%` | `41.5%` | `0.2088` | `0.2706` | `0.5197` | `0.727%` | `0.3933` |
+| **LI-Medium** | `M4_topk_5pct` / `structural_5pct` / `hybrid_5pct` | `4.96%` / `5.99%` / `6.22%` | `76.5%` / `18.0%` / `78.6%` | `0.2127` / `0.1690` / `0.2125` | `0.2706` / `0.2321` / `0.2706` | `0.5523` / `0.5188` / `0.5523` | `0.644%` / `0.799%` / `0.644%` | `0.4069` / `0.3903` / `0.4069` |
+| **LI-Medium** | `M4_structural_rule_trigger` | `4.37%` | `39.2%` | `0.1845` | `0.2486` | `0.5304` | `0.693%` | `0.4003` |
+| **LI-Medium** | **`M4_full_fusion_100pct`** (`Δt=24h`: `0.2137`) | `100.00%` | `100.0%` | **`0.2128`** | **`0.2706`** | **`0.5523`** | `0.644%` | `0.4069` |
+
+*Verdict:* At 32M scale on both `HI-Medium` and ultra-sparse `LI-Medium`, **Top-K score cascading strictly dominates budgeted structural gating at every budget** (`HI-Medium` `0.6308` vs `0.5488` at 1%; `LI-Medium` `0.2112` vs `0.1690` at 1%), and escalating `< 0.85%` of traffic recovers **99.2%–99.4%** of 100% full-fusion PR-AUC (`+0.0824` PR-AUC over `M1` on `HI-Medium`, `+0.0420` over `M1` on `LI-Medium`). Complete `Δt ∈ {0, 1h, 24h}` policies are in `reports/phase3/{HI-Medium,LI-Medium}/m4_frontier_dt*.json` and pinned by [`tests/test_medium_m4_invariants.py`](../tests/test_medium_m4_invariants.py).
 
 ---
 

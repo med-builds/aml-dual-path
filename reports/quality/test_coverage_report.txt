@@ -4,26 +4,27 @@ rootdir: /home/antigravity/aml-dual-path
 configfile: pyproject.toml
 testpaths: tests
 plugins: cov-7.1.0, platformdirs-4.16.0, anyio-4.16.0
-collected 69 items / 1 deselected / 68 selected
+collected 82 items / 1 deselected / 81 selected
 
 tests/test_bootstrap_ci.py ..                                            [  2%]
-tests/test_equal_budget.py ....                                          [  8%]
-tests/test_gnn_trainer.py .                                              [ 10%]
-tests/test_kaggle_rebuild.py .....                                       [ 17%]
-tests/test_kaggle_runner.py ...                                          [ 22%]
-tests/test_m0_parquet_runner.py .                                        [ 23%]
-tests/test_m1_fast_path.py .                                             [ 25%]
-tests/test_m4_escalation.py .                                            [ 26%]
-tests/test_metrics_and_m0.py ...                                         [ 30%]
-tests/test_mlflow_pna_explain.py ....                                    [ 36%]
-tests/test_multigraph_and_gnn.py .....                                   [ 44%]
-tests/test_patterns.py ...                                               [ 48%]
-tests/test_pipeline_naming.py ........                                   [ 60%]
-tests/test_regression_headline.py ...                                    [ 64%]
-tests/test_serving_phase4.py ........                                    [ 76%]
-tests/test_serving_stack.py ....                                         [ 82%]
-tests/test_splits.py ...                                                 [ 86%]
-tests/test_streaming_1hop.py ...                                         [ 91%]
+tests/test_equal_budget.py ....                                          [  7%]
+tests/test_gnn_trainer.py .                                              [  8%]
+tests/test_kaggle_rebuild.py .....                                       [ 14%]
+tests/test_kaggle_runner.py ...                                          [ 18%]
+tests/test_m0_parquet_runner.py .                                        [ 19%]
+tests/test_m1_fast_path.py .                                             [ 20%]
+tests/test_m4_escalation.py .                                            [ 22%]
+tests/test_medium_m4_invariants.py .............                         [ 38%]
+tests/test_metrics_and_m0.py ...                                         [ 41%]
+tests/test_mlflow_pna_explain.py ....                                    [ 46%]
+tests/test_multigraph_and_gnn.py .....                                   [ 53%]
+tests/test_patterns.py ...                                               [ 56%]
+tests/test_pipeline_naming.py ........                                   [ 66%]
+tests/test_regression_headline.py ...                                    [ 70%]
+tests/test_serving_phase4.py ........                                    [ 80%]
+tests/test_serving_stack.py ....                                         [ 85%]
+tests/test_splits.py ...                                                 [ 88%]
+tests/test_streaming_1hop.py ...                                         [ 92%]
 tests/test_tx_row_index.py ....                                          [ 97%]
 tests/test_utils.py ..                                                   [100%]
 
@@ -81,4 +82,4 @@ TOTAL                                             2978    249    92%
 
 20 files skipped due to complete coverage.
 Coverage JSON written to file reports/quality/coverage.json
-=========== 68 passed, 1 deselected, 4 warnings in 63.33s (0:01:03) ============
+=========== 81 passed, 1 deselected, 4 warnings in 60.41s (0:01:00) ============
